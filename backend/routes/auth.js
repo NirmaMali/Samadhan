@@ -123,6 +123,10 @@ router.post('/staff-login', async (req, res) => {
       return res.status(401).json({ message: 'Invalid credentials.' });
     }
 
+    // Update last login timestamp
+    staff.lastLogin = new Date();
+    await staff.save();
+
     const token = jwt.sign(
       { id: staff._id, type: 'staff', role: staff.role, officeCode: staff.officeCode, name: staff.name },
       process.env.JWT_SECRET,
@@ -136,7 +140,8 @@ router.post('/staff-login', async (req, res) => {
         name: staff.name,
         email: staff.email,
         role: staff.role,
-        officeCode: staff.officeCode
+        officeCode: staff.officeCode,
+        mustResetPassword: staff.mustResetPassword
       }
     });
   } catch (err) {

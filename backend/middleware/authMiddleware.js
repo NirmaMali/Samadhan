@@ -23,6 +23,13 @@ const staffOnly = (req, res, next) => {
   next();
 };
 
+const headOnly = (req, res, next) => {
+  if (!req.user || req.user.type !== 'staff' || req.user.role !== 'head') {
+    return res.status(403).json({ message: 'Access denied. Head only.' });
+  }
+  next();
+};
+
 const citizenOnly = (req, res, next) => {
   if (!req.user || req.user.type !== 'citizen') {
     return res.status(403).json({ message: 'Access denied. Citizens only.' });
@@ -30,4 +37,4 @@ const citizenOnly = (req, res, next) => {
   next();
 };
 
-module.exports = { authMiddleware, staffOnly, citizenOnly };
+module.exports = { authMiddleware, staffOnly, headOnly, citizenOnly };

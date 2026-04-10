@@ -26,6 +26,14 @@ const staffSchema = new mongoose.Schema({
     type: String,
     required: true,
     trim: true
+  },
+  mustResetPassword: {
+    type: Boolean,
+    default: false
+  },
+  lastLogin: {
+    type: Date,
+    default: null
   }
 }, { timestamps: true });
 

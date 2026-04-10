@@ -24,6 +24,14 @@ export const AuthProvider = ({ children }) => {
     setUser(userData);
   };
 
+  const clearResetFlag = () => {
+    if (user) {
+      const updated = { ...user, mustResetPassword: false };
+      localStorage.setItem('staff_user', JSON.stringify(updated));
+      setUser(updated);
+    }
+  };
+
   const logout = () => {
     localStorage.removeItem('staff_token');
     localStorage.removeItem('staff_user');
@@ -32,7 +40,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, logout, isAuthenticated: !!token }}>
+    <AuthContext.Provider value={{ user, token, loading, login, logout, clearResetFlag, isAuthenticated: !!token }}>
       {children}
     </AuthContext.Provider>
   );

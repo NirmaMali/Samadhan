@@ -21,10 +21,10 @@ const seedData = async () => {
 
     // Create staff accounts
     const staffData = [
-      { name: 'Arun Kumar', email: 'head@hunsurmun.in', password: 'head123', role: 'head', officeCode: 'KA-MYS-HUN' },
-      { name: 'Deepa Rao', email: 'water@hunsurmun.in', password: 'staff123', role: 'officer', officeCode: 'KA-MYS-HUN-WTR' },
-      { name: 'Suresh Patil', email: 'roads@hunsurmun.in', password: 'staff123', role: 'officer', officeCode: 'KA-MYS-HUN-RDS' },
-      { name: 'Kavya Hegde', email: 'elec@hunsurmun.in', password: 'staff123', role: 'officer', officeCode: 'KA-MYS-HUN-ELE' }
+      { name: 'Arun Kumar', email: 'head@hunsurmun.in', password: 'head123', role: 'head', officeCode: 'KA-MYS-HUN', mustResetPassword: false },
+      { name: 'Deepa Rao', email: 'water@hunsurmun.in', password: 'staff123', role: 'officer', officeCode: 'KA-MYS-HUN-WTR', mustResetPassword: false },
+      { name: 'Suresh Patil', email: 'roads@hunsurmun.in', password: 'staff123', role: 'officer', officeCode: 'KA-MYS-HUN-RDS', mustResetPassword: false },
+      { name: 'Kavya Hegde', email: 'elec@hunsurmun.in', password: 'staff123', role: 'officer', officeCode: 'KA-MYS-HUN-ELE', mustResetPassword: false }
     ];
 
     for (const s of staffData) {
