@@ -1,0 +1,59 @@
+import React from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import Navbar from './components/Navbar';
+import Login from './pages/Login';
+import HeadDashboard from './pages/HeadDashboard';
+import OfficerDashboard from './pages/OfficerDashboard';
+
+const ProtectedRoute = ({ children, allowedRole }) => {
+  const { isAuthenticated, user, loading } = useAuth();
+  if (loading) return <div style={{ textAlign: 'center', padding: '60px', color: '#9CA3AF' }}>Loading...</div>;
+  if (!isAuthenticated) return <Navigate to="/" />;
+  if (allowedRole && user?.role !== allowedRole) {
+    return <Navigate to={user?.role === 'head' ? '/head-dashboard' : '/officer-dashboard'} />;
+  }
+  return children;
+};
+
+function AppContent() {
+  const { isAuthenticated } = useAuth();
+
+  return (
+    <div style={{ minHeight: '100vh', backgroundColor: '#FAFAFA' }}>
+      {isAuthenticated && <Navbar />}
+      <Routes>
+        <Route path="/" element={<Login />} />
+        <Route
+          path="/head-dashboard"
+          element={
+            <ProtectedRoute allowedRole="head">
+              <HeadDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/officer-dashboard"
+          element={
+            <ProtectedRoute allowedRole="officer">
+              <OfficerDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="*" element={<Navigate to="/" />} />
+      </Routes>
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <Router>
+        <AppContent />
+      </Router>
+    </AuthProvider>
+  );
+}
+
+export default App;
