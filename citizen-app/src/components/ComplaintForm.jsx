@@ -1,6 +1,13 @@
 import React, { useState } from 'react';
 import API from '../api/axios';
 
+const KARNATAKA_CITIES = [
+  "Bangalore","Mysore","Hunsur","Mangalore","Hubli","Dharwad",
+  "Belagavi","Kalaburagi","Ballari","Shivamogga","Tumkur","Raichur",
+  "Vijayapura","Davanagere","Udupi","Hassan","Mandya","Chikmagalur",
+  "Chitradurga","Kolar","Bidar","Gadag","Hospet","Bagalkot"
+];
+
 const CATEGORIES = [
   { value: 'water', label: 'Water Supply', icon: '💧' },
   { value: 'roads', label: 'Roads & Potholes', icon: '🛣️' },
@@ -87,14 +94,24 @@ const ComplaintForm = ({ onSuccess }) => {
           const data = await resp.json();
           const addr = data.address || {};
 
+          // Try to match Nominatim result to our supported city list
+          const detectedCity = addr.city || addr.town || addr.village || addr.suburb || '';
+          const matchedCity = KARNATAKA_CITIES.find(
+            c => c.toLowerCase() === detectedCity.toLowerCase()
+          ) || '';
+
           setForm(prev => ({
             ...prev,
             lat: latitude.toFixed(6),
             lng: longitude.toFixed(6),
             state: addr.state || '',
             district: addr.county || addr.state_district || '',
-            city: addr.city || addr.town || addr.village || addr.suburb || ''
+            city: matchedCity
           }));
+
+          if (!matchedCity && detectedCity) {
+            setError(`Detected "${detectedCity}" — not in supported city list. Please select your city manually.`);
+          }
         } catch {
           setForm(prev => ({
             ...prev,
@@ -226,10 +243,30 @@ const ComplaintForm = ({ onSuccess }) => {
           </div>
           <div>
             <label style={{ ...labelStyle, fontSize: '12px' }}>City *</label>
-            <input type="text" name="city" value={form.city} onChange={handleChange} placeholder="Hunsur" style={inputStyle}
+            <select
+              name="city"
+              value={form.city}
+              onChange={handleChange}
+              style={{
+                ...inputStyle,
+                color: form.city ? '#1A1A1A' : '#9CA3AF',
+                cursor: 'pointer',
+                appearance: 'none',
+                WebkitAppearance: 'none',
+                MozAppearance: 'none',
+                backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%239CA3AF' d='M6 8.825a.7.7 0 0 1-.5-.2L1.675 4.8a.7.7 0 0 1 .988-.988L6 7.15l3.337-3.338a.7.7 0 0 1 .988.988L6.5 8.625a.7.7 0 0 1-.5.2Z'/%3E%3C/svg%3E")`,
+                backgroundRepeat: 'no-repeat',
+                backgroundPosition: 'right 12px center',
+                paddingRight: '32px'
+              }}
               onFocus={(e) => { e.target.style.borderColor = '#FF6B1A'; e.target.style.backgroundColor = '#FFF'; }}
               onBlur={(e) => { e.target.style.borderColor = '#E5E7EB'; e.target.style.backgroundColor = '#FAFAFA'; }}
-            />
+            >
+              <option value="" disabled>Select city</option>
+              {KARNATAKA_CITIES.map(c => (
+                <option key={c} value={c} style={{ color: '#1A1A1A' }}>{c}</option>
+              ))}
+            </select>
           </div>
         </div>
       </div>

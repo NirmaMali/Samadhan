@@ -14,6 +14,33 @@ const CATEGORY_MAP = {
   other: 'OTH'
 };
 
+const CITY_CODE_MAP = {
+  "Bangalore":   "KA-BNG-BNG",
+  "Mysore":      "KA-MYS-MYS",
+  "Hunsur":      "KA-MYS-HUN",
+  "Mangalore":   "KA-DK-MNG",
+  "Hubli":       "KA-DWD-HBL",
+  "Dharwad":     "KA-DWD-DWD",
+  "Belagavi":    "KA-BGM-BGM",
+  "Kalaburagi":  "KA-GBG-GBG",
+  "Ballari":     "KA-BLR-BLR",
+  "Shivamogga":  "KA-SMG-SMG",
+  "Tumkur":      "KA-TMK-TMK",
+  "Raichur":     "KA-RCH-RCH",
+  "Vijayapura":  "KA-BJP-BJP",
+  "Davanagere":  "KA-DVG-DVG",
+  "Udupi":       "KA-UDP-UDP",
+  "Hassan":      "KA-HSN-HSN",
+  "Mandya":      "KA-MDY-MDY",
+  "Chikmagalur": "KA-CKM-CKM",
+  "Chitradurga": "KA-CTD-CTD",
+  "Kolar":       "KA-KLR-KLR",
+  "Bidar":       "KA-BDR-BDR",
+  "Gadag":       "KA-GDG-GDG",
+  "Hospet":      "KA-HSP-HSP",
+  "Bagalkot":    "KA-BGK-BGK"
+};
+
 // Multer config
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
@@ -53,11 +80,9 @@ router.post('/', authMiddleware, citizenOnly, upload.single('image'), async (req
       return res.status(400).json({ message: 'Invalid category.' });
     }
 
-    const stateCode = state.substring(0, 2).toUpperCase();
-    const districtCode = district.substring(0, 3).toUpperCase();
-    const cityCode = city.substring(0, 3).toUpperCase();
+    const cityBase = CITY_CODE_MAP[city] || 'KA-MYS-HUN'; // fallback to Hunsur for unknown cities
     const deptCode = CATEGORY_MAP[category];
-    const assignedOfficeCode = `${stateCode}-${districtCode}-${cityCode}-${deptCode}`;
+    const assignedOfficeCode = `${cityBase}-${deptCode}`;
 
     const complaint = await Complaint.create({
       title,
