@@ -64,6 +64,17 @@ const complaintSchema = new mongoose.Schema({
   resolvedAt: {
     type: Date,
     default: null
+  },
+  severity: {
+    type: String,
+    enum: ['low', 'medium', 'high', 'critical'],
+    default: 'medium'
+  },
+  aiMeta: {
+    source: { type: String, enum: ['gemini', 'keyword', 'manual'] },
+    confidence: { type: Number },
+    imageLabel: { type: String, trim: true, maxlength: 80 },
+    imageMatch: { type: Boolean }
   }
 }, { timestamps: true });
 
