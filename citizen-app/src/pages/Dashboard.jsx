@@ -72,6 +72,7 @@ const Dashboard = () => {
   useRealtime('complaint:status', payload => {
     setMyComplaints(prev => prev.map(c => c._id === payload._id ? { ...c, status: payload.status, severity: payload.severity || c.severity, updatedAt: payload.updatedAt } : c));
     setPublicComplaints(prev => prev.map(c => c._id === payload._id ? { ...c, status: payload.status, severity: payload.severity || c.severity, updatedAt: payload.updatedAt } : c));
+    setToast(`${t('toasts.status')}: ${payload.title || ''} — ${t(`status.${payload.status || 'open'}`)}`);
   });
 
   useRealtime('complaint:upvoted', payload => {
@@ -83,9 +84,9 @@ const Dashboard = () => {
   });
 
   const tabs = [
-    { key: 'file', label: '📝 File Complaint' },
-    { key: 'my', label: '📋 My Complaints' },
-    { key: 'public', label: '🌐 Public Feed' }
+    { key: 'file', label: `📝 ${t('tabs.file')}` },
+    { key: 'my', label: `📋 ${t('tabs.my')}` },
+    { key: 'public', label: `🌐 ${t('tabs.public')}` }
   ];
 
   return (

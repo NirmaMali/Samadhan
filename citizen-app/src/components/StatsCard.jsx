@@ -9,15 +9,6 @@ const CATEGORY_ICONS = {
   other: '📋'
 };
 
-const CATEGORY_COLORS = {
-  water: '#3B82F6',
-  roads: '#8B5CF6',
-  electricity: '#F59E0B',
-  sanitation: '#10B981',
-  parks: '#22C55E',
-  other: '#6B7280'
-};
-
 const StatsCard = ({ deptCode, deptName, stats }) => {
   const rate = stats.resolutionRate || 0;
   let rateColor = '#DC2626';

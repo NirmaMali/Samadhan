@@ -47,7 +47,7 @@ const Login = () => {
   const handleSendOtp = async () => {
     setError('');
     if (!/^\d{10}$/.test(phone)) {
-      setError('Enter a valid 10-digit phone number');
+      setError(t('login.invalidPhone'));
       return;
     }
     setLoading(true);
@@ -58,7 +58,7 @@ const Login = () => {
       setExpiry(Date.now() + 5 * 60 * 1000);
       setTimeLeft(300);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to send OTP');
+      setError(err.response?.data?.message || t('login.otpFailed'));
     }
     setLoading(false);
   };
@@ -66,7 +66,7 @@ const Login = () => {
   const handleVerifyOtp = async () => {
     setError('');
     if (!/^\d{6}$/.test(otp)) {
-      setError('Enter the 6-digit OTP');
+      setError(t('login.invalidOtp'));
       return;
     }
     setLoading(true);
@@ -84,7 +84,7 @@ const Login = () => {
     setError('');
     const cleaned = aadhaar.replace(/\s/g, '');
     if (!/^\d{12}$/.test(cleaned)) {
-      setError('Aadhaar must be exactly 12 digits');
+      setError(t('login.aadhaarInvalid'));
       return;
     }
     setLoading(true);
@@ -157,7 +157,7 @@ const Login = () => {
             {t('login.title')}
           </h1>
           <p style={{ fontSize: '14px', color: '#9CA3AF', margin: 0 }}>
-            Login to report and track civic issues
+            {t('login.subtitle')}
           </p>
         </div>
 
@@ -169,26 +169,26 @@ const Login = () => {
           padding: '4px',
           marginBottom: '24px'
         }}>
-          {['phone', 'aadhaar'].map(t => (
+          {['phone', 'aadhaar'].map(key => (
             <button
-              key={t}
-              onClick={() => { setTab(t); setError(''); }}
+              key={key}
+              onClick={() => { setTab(key); setError(''); }}
               style={{
                 flex: 1,
                 padding: '10px',
                 borderRadius: '10px',
                 border: 'none',
-                backgroundColor: tab === t ? '#FFFFFF' : 'transparent',
-                color: tab === t ? '#1A1A1A' : '#9CA3AF',
+                backgroundColor: tab === key ? '#FFFFFF' : 'transparent',
+                color: tab === key ? '#1A1A1A' : '#9CA3AF',
                 fontSize: '14px',
                 fontWeight: 600,
                 fontFamily: "'DM Sans', sans-serif",
                 cursor: 'pointer',
                 transition: 'all 0.2s ease',
-                boxShadow: tab === t ? '0 1px 3px rgba(0,0,0,0.08)' : 'none'
+                boxShadow: tab === key ? '0 1px 3px rgba(0,0,0,0.08)' : 'none'
               }}
             >
-              {t === 'phone' ? '📱 Phone OTP' : '🆔 Aadhaar'}
+              {key === 'phone' ? `📱 ${t('login.otp')}` : `🆔 ${t('login.aadhaar')}`}
             </button>
           ))}
         </div>
@@ -207,13 +207,13 @@ const Login = () => {
             {!otpSent ? (
               <>
                 <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '6px' }}>
-                  Phone Number
+                  {t('login.phone')}
                 </label>
                 <input
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                  placeholder="Enter 10-digit phone number"
+                  placeholder={t('login.phonePlaceholder')}
                   style={inputStyle}
                   onFocus={(e) => { e.target.style.borderColor = '#FF6B1A'; e.target.style.backgroundColor = '#FFF'; }}
                   onBlur={(e) => { e.target.style.borderColor = '#E5E7EB'; e.target.style.backgroundColor = '#FAFAFA'; }}
@@ -237,7 +237,7 @@ const Login = () => {
                     transition: 'all 0.2s ease'
                   }}
                 >
-                  {loading ? 'Sending...' : 'Send OTP'}
+                  {loading ? t('common.loading') : t('login.sendOtp')}
                 </button>
               </>
             ) : (
@@ -269,13 +269,13 @@ const Login = () => {
                 </div>
 
                 <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '6px' }}>
-                  Enter OTP
+                  {t('login.otpLabel')}
                 </label>
                 <input
                   type="text"
                   value={otp}
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="Enter 6-digit OTP"
+                  placeholder={t('login.otpPlaceholder')}
                   maxLength={6}
                   style={{
                     ...inputStyle,
@@ -307,7 +307,7 @@ const Login = () => {
                     transition: 'all 0.2s ease'
                   }}
                 >
-                  {loading ? 'Verifying...' : 'Verify & Login'}
+                  {loading ? t('common.loading') : t('login.verifyOtp')}
                 </button>
                 <button
                   onClick={() => { setOtpSent(false); setSentOtp(''); setOtp(''); setExpiry(null); }}
@@ -324,7 +324,7 @@ const Login = () => {
                     marginTop: '8px'
                   }}
                 >
-                  ← Change phone number
+                  ← {t('login.changePhone')}
                 </button>
               </>
             )}
@@ -343,13 +343,13 @@ const Login = () => {
               ℹ️ Simulated verification — no real UIDAI API connected
             </div>
             <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '6px' }}>
-              Aadhaar Number
+              {t('login.aadhaarLabel')}
             </label>
             <input
               type="text"
               value={aadhaar}
               onChange={(e) => setAadhaar(formatAadhaar(e.target.value))}
-              placeholder="XXXX XXXX XXXX"
+              placeholder={t('login.aadhaarPlaceholder')}
               style={{
                 ...inputStyle,
                 fontSize: '20px',
@@ -380,7 +380,7 @@ const Login = () => {
                 transition: 'all 0.2s ease'
               }}
             >
-              {loading ? 'Verifying...' : 'Login with Aadhaar'}
+              {loading ? t('common.loading') : t('login.login')}
             </button>
           </div>
         )}

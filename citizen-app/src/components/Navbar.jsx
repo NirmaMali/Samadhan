@@ -94,11 +94,11 @@ const Navbar = () => {
       </Link>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-        <NavLink to="/" label={t('navbar.home')} />
-        <NavLink to="/stats" label={t('navbar.statistics')} />
+        <NavLink to="/" label={t('nav.home')} />
+        <NavLink to="/stats" label={t('nav.stats')} />
         {isAuthenticated ? (
           <>
-            <NavLink to="/dashboard" label={t('navbar.dashboard')} />
+            <NavLink to="/dashboard" label={t('nav.dashboard')} />
             <button
               onClick={handleLogout}
               style={{
@@ -116,7 +116,7 @@ const Navbar = () => {
               onMouseEnter={(e) => { e.target.style.borderColor = '#DC2626'; e.target.style.color = '#DC2626'; }}
               onMouseLeave={(e) => { e.target.style.borderColor = '#E5E7EB'; e.target.style.color = '#6B7280'; }}
             >
-              {t('navbar.logout')}
+              {t('nav.logout')}
             </button>
           </>
         ) : (
@@ -135,34 +135,14 @@ const Navbar = () => {
               transition: 'all 0.2s ease'
             }}
           >
-            {t('navbar.login')}
+            {t('nav.login')}
           </Link>
         )}
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
         <div style={{ position: 'relative', display: 'inline-block' }}>
-          <span style={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            width: '8px',
-            height: '8px',
-            borderRadius: '50%',
-            backgroundColor: connected ? '#4CAF50' : '#F44336',
-            transition: 'background-color 0.3s'
-          }} />
-          <span style={{
-            marginLeft: '8px',
-            fontSize: '13px',
-            fontWeight: 500,
-            fontFamily: "'DM Sans', sans-serif",
-            color: '#6B7280'
-          }}>
-            {connected ? t('navbar.connected') : t('navbar.disconnected')}
-          </span>
-          <span style={{ fontSize: '12px', color: connected ? '#059669' : '#9CA3AF', fontWeight: 700, fontFamily: "'DM Sans', sans-serif" }}>● {t('navbar.live')}</span>
+          <span style={{ fontSize: '12px', color: connected ? '#059669' : '#9CA3AF', fontWeight: 700, fontFamily: "'DM Sans', sans-serif" }}>● {t('nav.live')}</span>
         </div>
 
         <LanguageSwitcher />
@@ -187,7 +167,7 @@ const Navbar = () => {
             fontFamily: "'DM Sans', sans-serif",
             color: '#333'
           }}>
-            {t('navbar.installPwa')}
+            Install Samadhan
           </p>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
             <button
@@ -224,7 +204,7 @@ const Navbar = () => {
               onMouseEnter={(e) => { e.target.style.borderColor = '#DC2626'; e.target.style.color = '#DC2626'; }}
               onMouseLeave={(e) => { e.target.style.borderColor = '#E5E7EB'; e.target.style.color = '#6B7280'; }}
             >
-              {t('navbar.dismiss')}
+              Dismiss
             </button>
           </div>
         </div>

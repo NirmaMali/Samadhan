@@ -11,13 +11,6 @@ const CATEGORY_ICONS = {
   other: '📋'
 };
 
-const STATUS_CONFIG = {
-  open: { label: 'Open', color: '#DC2626', bg: '#FEF2F2' },
-  'in-progress': { label: 'In Progress', color: '#D97706', bg: '#FFFBEB' },
-  resolved: { label: 'Resolved', color: '#059669', bg: '#ECFDF5' },
-  closed: { label: 'Closed', color: '#6B7280', bg: '#F3F4F6' }
-};
-
 const ComplaintRow = ({ complaint, onStatusUpdated }) => {
   const [loading, setLoading] = useState(false);
   const [currentStatus, setCurrentStatus] = useState(complaint.status);
@@ -39,7 +32,6 @@ const ComplaintRow = ({ complaint, onStatusUpdated }) => {
 
   const timeSinceFiled = getTimeSince(complaint.createdAt);
   const upvoteCount = complaint.upvotes?.length || 0;
-  const config = STATUS_CONFIG[currentStatus] || STATUS_CONFIG.open;
   const apiBaseUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
 
   return (

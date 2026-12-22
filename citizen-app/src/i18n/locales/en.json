@@ -1,12 +1,167 @@
 {
-  "nav":{"home":"Home","stats":"Statistics","dashboard":"Dashboard","login":"Login","logout":"Logout","live":"Live","install":"Install app"},
-  "tabs":{"file":"File Complaint","my":"My Complaints","public":"Public Feed"},
-  "form":{"title":"Title","titlePlaceholder":"e.g., Broken water pipe on MG Road","description":"Description","descriptionPlaceholder":"Describe the issue in detail...","location":"Location","detect":"Auto-detect Location","detecting":"Detecting...","state":"State","district":"District","city":"City","selectCity":"Select city","category":"Category","image":"Image (optional)","removeImage":"Remove image","submit":"Submit Complaint","submitting":"Submitting...","required":"Please fill in all required fields","success":"Complaint filed! Assigned to:"},
-  "category":{"water":"Water Supply","roads":"Roads & Potholes","electricity":"Electricity","sanitation":"Sanitation","parks":"Parks & Gardens","other":"Other"},
-  "status":{"all":"All","open":"Open","in-progress":"In Progress","resolved":"Resolved","closed":"Closed"},
-  "stats":{"title":"City Statistics","subtitle":"Department-wise complaint performance","search":"Search","hotspots":"Problem Hotspots","total":"Total Complaints","resolved":"Resolved","resolutionRate":"Resolution Rate"},
-  "login":{"title":"Citizen Login","otp":"Phone OTP","aadhaar":"Aadhaar","phone":"Phone Number","phonePlaceholder":"10-digit phone number","sendOtp":"Send OTP","verifyOtp":"Verify OTP","otpLabel":"Enter OTP","aadhaarLabel":"Aadhaar Number","aadhaarPlaceholder":"12-digit Aadhaar number","login":"Login"},
-  "voice":{"unsupported":"Voice input not supported in this browser","start":"Start voice input","stop":"Stop voice input","error":"Voice input permission denied or unavailable"},
-  "toasts":{"newVersion":"New version available, refresh","status":"Complaint status updated","installed":"App installed"},
-  "errors":{"imageSize":"Image must be less than 5MB","location":"Geolocation is not supported by your browser","locationDenied":"Location access denied. Please fill in manually","failed":"Failed to submit complaint."}
+  "nav": {
+    "home": "Home",
+    "stats": "Statistics",
+    "dashboard": "Dashboard",
+    "login": "Login",
+    "logout": "Logout",
+    "live": "Live",
+    "install": "Install app"
+  },
+  "tabs": {
+    "file": "File Complaint",
+    "my": "My Complaints",
+    "public": "Public Feed"
+  },
+  "home": {
+    "badge": "Civic Problem Reporting Platform",
+    "headline1": "Report. Upvote.",
+    "headline2": "Get it Fixed.",
+    "description": "Raise civic issues, track their progress, and upvote problems that matter to your community. Together, we make our city better.",
+    "report": "Report an Issue",
+    "statistics": "View Statistics",
+    "how": "How It Works",
+    "step1Title": "Report",
+    "step1Desc": "File a complaint with location, category, and photos. Auto-detect your location or enter manually.",
+    "step2Title": "Track",
+    "step2Desc": "Monitor your complaint status in real-time. See which department is handling it.",
+    "step3Title": "Resolved",
+    "step3Desc": "Issues get addressed by the right department. Upvote to prioritize what matters most.",
+    "recent": "Recent Issues in {{city}}",
+    "viewAll": "View all",
+    "total": "Total Complaints",
+    "resolved": "Resolved",
+    "topDepartment": "Top Department",
+    "loading": "Loading..."
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "welcome": "Welcome back",
+    "fileComplaint": "File a New Complaint",
+    "noComplaintsTitle": "No complaints yet",
+    "noComplaintsDescription": "File your first complaint to get started",
+    "newest": "Newest",
+    "mostUpvoted": "Most Upvoted",
+    "allCategories": "All Categories",
+    "allStatuses": "All Statuses",
+    "noPublicComplaints": "No public complaints found",
+    "upvotes": "upvotes"
+  },
+  "common": {
+    "loading": "Loading"
+  },
+  "form": {
+    "title": "Title",
+    "titlePlaceholder": "e.g., Broken water pipe on MG Road",
+    "description": "Description",
+    "descriptionPlaceholder": "Describe the issue in detail...",
+    "location": "Location",
+    "detect": "Auto-detect Location",
+    "detecting": "Detecting...",
+    "state": "State",
+    "district": "District",
+    "city": "City",
+    "selectCity": "Select city",
+    "category": "Category",
+    "image": "Image",
+    "optional": "optional",
+    "removeImage": "Remove image",
+    "submit": "Submit Complaint",
+    "submitting": "Submitting...",
+    "required": "Please fill in all required fields",
+    "success": "Complaint filed! Assigned to:",
+    "geolocationUnsupported": "Geolocation is not supported by your browser",
+    "geolocationDenied": "Location access denied. Please fill in manually",
+    "geocodeFailed": "Could not reverse-geocode location. Please fill in manually",
+    "imageTooLarge": "Image must be less than 5MB",
+    "failed": "Failed to submit complaint."
+  },
+  "category": {
+    "water": "Water Supply",
+    "roads": "Roads & Potholes",
+    "electricity": "Electricity",
+    "sanitation": "Sanitation",
+    "parks": "Parks & Gardens",
+    "other": "Other"
+  },
+  "categories": {
+    "water": "Water Supply",
+    "roads": "Roads & Potholes",
+    "electricity": "Electricity",
+    "sanitation": "Sanitation",
+    "parks": "Parks & Gardens",
+    "other": "Other"
+  },
+  "status": {
+    "all": "All",
+    "open": "Open",
+    "in-progress": "In Progress",
+    "resolved": "Resolved",
+    "closed": "Closed"
+  },
+  "statuses": {
+    "all": "All",
+    "open": "Open",
+    "inProgress": "In Progress",
+    "resolved": "Resolved",
+    "closed": "Closed"
+  },
+  "stats": {
+    "title": "City Statistics",
+    "subtitle": "Department-wise complaint performance",
+    "search": "Search",
+    "hotspots": "Problem Hotspots",
+    "enterCity": "Enter city name",
+    "loading": "Loading statistics...",
+    "notFound": "No statistics found for \"{{city}}\"",
+    "total": "Total Complaints",
+    "resolved": "Resolved",
+    "resolutionRate": "Resolution Rate",
+    "heatmap": "Complaint Heatmap",
+    "mapLoading": "Loading map...",
+    "mapEmpty": "No complaints found in this area",
+    "allCategories": "All categories",
+    "allStatuses": "All statuses",
+    "markers": "Markers",
+    "severity": "Severity"
+  },
+  "login": {
+    "title": "Citizen Login",
+    "subtitle": "Login to report and track civic issues",
+    "otp": "Phone OTP",
+    "aadhaar": "Aadhaar",
+    "phone": "Phone Number",
+    "phonePlaceholder": "10-digit phone number",
+    "sendOtp": "Send OTP",
+    "verifyOtp": "Verify OTP",
+    "otpLabel": "Enter OTP",
+    "otpPlaceholder": "6-digit OTP",
+    "aadhaarLabel": "Aadhaar Number",
+    "aadhaarPlaceholder": "12-digit Aadhaar number",
+    "login": "Login",
+    "changePhone": "Change phone number",
+    "invalidPhone": "Enter a valid 10-digit phone number",
+    "otpFailed": "Failed to send OTP",
+    "invalidOtp": "Enter the 6-digit OTP",
+    "aadhaarInvalid": "Aadhaar must be exactly 12 digits",
+    "loginFailed": "Login failed",
+    "invalidOtpResponse": "Invalid OTP"
+  },
+  "voice": {
+    "unsupported": "Voice input not supported in this browser",
+    "start": "Start voice input",
+    "stop": "Stop voice input",
+    "error": "Voice input permission denied or unavailable"
+  },
+  "toasts": {
+    "newVersion": "New version available, refresh",
+    "status": "Complaint status updated",
+    "installed": "App installed"
+  },
+  "errors": {
+    "imageSize": "Image must be less than 5MB",
+    "location": "Geolocation is not supported by your browser",
+    "locationDenied": "Location access denied. Please fill in manually",
+    "failed": "Failed to submit complaint."
+  }
 }

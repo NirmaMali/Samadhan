@@ -2,8 +2,8 @@ import React, { useState, useEffect } from 'react';
 import API from '../api/axios';
 import StatsCard from '../components/StatsCard';
 import HeatMap from '../components/HeatMap';
-import { useRealtime } from '../context/SocketContext';
 import { useTranslation } from 'react-i18next';
+import { useRealtime } from '../context/SocketContext';
 
 const DEPT_NAMES = {
   WTR: 'water',
@@ -23,8 +23,8 @@ const Stats = () => {
   const [heatLoading, setHeatLoading] = useState(false);
   const [category, setCategory] = useState('');
   const [status, setStatus] = useState('');
+  const [heatVersion, setHeatVersion] = useState(0);
 
-  const { heatmapData } = useRealtime();
   const { t } = useTranslation();
 
   useEffect(() => {
@@ -44,11 +44,7 @@ const Stats = () => {
       setHeatLoading(false);
     }, 300);
     return () => clearTimeout(timer);
-  }, [city, category, status]);
-
-  useRealtime('complaint:created', () => {
-    setTimeout(fetchStats, 300);
-  });
+  }, [city, category, status, heatVersion]);
 
   const fetchStats = async () => {
     setLoading(true);
@@ -66,6 +62,11 @@ const Stats = () => {
     if (inputCity.trim()) setCity(inputCity.trim());
   };
 
+  useRealtime('complaint:created', () => {
+    setHeatVersion(v => v + 1);
+    setTimeout(fetchStats, 300);
+  });
+
   return (
     <div style={{ minHeight: 'calc(100vh - 64px)', backgroundColor: '#FAFAFA' }}>
       <div style={{ maxWidth: '900px', margin: '0 auto', padding: '32px 16px' }}>
@@ -80,7 +81,7 @@ const Stats = () => {
             {t('stats.title')}
           </h1>
           <p style={{ fontSize: '14px', color: '#9CA3AF', margin: '0 0 20px', fontFamily: "'DM Sans', sans-serif" }}>
-            {t('Department-wise complaint performance')}
+            {t('stats.subtitle')}
           </p>
 
           <form onSubmit={handleCitySearch} style={{ display: 'flex', gap: '10px', maxWidth: '400px' }}>
@@ -88,7 +89,7 @@ const Stats = () => {
               type="text"
               value={inputCity}
               onChange={(e) => setInputCity(e.target.value)}
-              placeholder={t('Enter city name')}
+              placeholder={t('stats.enterCity')}
               style={{
                 flex: 1,
                 padding: '12px 16px',
@@ -116,19 +117,19 @@ const Stats = () => {
                 transition: 'all 0.2s ease'
               }}
             >
-              {t('Search')}
+              {t('stats.search')}
             </button>
           </form>
         </div>
 
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '60px', color: '#9CA3AF' }}>{t('Loading statistics...')}</div>
+          <div style={{ textAlign: 'center', padding: '60px', color: '#9CA3AF' }}>{t('stats.loading')}</div>
         ) : !stats ? (
           <div style={{
             textAlign: 'center', padding: '60px', backgroundColor: '#FFF',
             borderRadius: '16px', border: '1px solid #F0F0F0', color: '#9CA3AF'
           }}>
-            {t('No statistics found for "{{city}}"', { city })}
+            {t('stats.notFound', { city })}
           </div>
         ) : (
           <>
@@ -148,19 +149,19 @@ const Stats = () => {
                 <div style={{ fontFamily: "'Rajdhani', sans-serif", fontSize: '36px', fontWeight: 700, color: '#1A1A1A' }}>
                   {stats.overall.total}
                 </div>
-                <div style={{ fontSize: '13px', color: '#9CA3AF', fontFamily: "'DM Sans', sans-serif" }}>{t('Total Complaints')}</div>
+                <div style={{ fontSize: '13px', color: '#9CA3AF', fontFamily: "'DM Sans', sans-serif" }}>{t('stats.total')}</div>
               </div>
               <div style={{ textAlign: 'center' }}>
                 <div style={{ fontFamily: "'Rajdhani', sans-serif", fontSize: '36px', fontWeight: 700, color: '#059669' }}>
                   {stats.overall.resolved}
                 </div>
-                <div style={{ fontSize: '13px', color: '#9CA3AF', fontFamily: "'DM Sans', sans-serif" }}>{t('Resolved')}</div>
+                <div style={{ fontSize: '13px', color: '#9CA3AF', fontFamily: "'DM Sans', sans-serif" }}>{t('stats.resolved')}</div>
               </div>
               <div style={{ textAlign: 'center' }}>
                 <div style={{ fontFamily: "'Rajdhani', sans-serif", fontSize: '36px', fontWeight: 700, color: '#FF6B1A' }}>
                   {stats.overall.resolutionRate}%
                 </div>
-                <div style={{ fontSize: '13px', color: '#9CA3AF', fontFamily: "'DM Sans', sans-serif" }}>{t('Resolution Rate')}</div>
+                <div style={{ fontSize: '13px', color: '#9CA3AF', fontFamily: "'DM Sans', sans-serif" }}>{t('stats.resolutionRate')}</div>
               </div>
             </div>
 
@@ -178,20 +179,6 @@ const Stats = () => {
                   stats={deptStats}
                 />
               ))}
-            </div>
-
-            {/* Heatmap Section */}
-            <div style={{ marginTop: '32px' }}>
-              <h2 style={{
-                fontFamily: "'Rajdhani', sans-serif",
-                fontSize: '22px',
-                fontWeight: 700,
-                color: '#1A1A1A',
-                margin: '0 0 16px'
-              }}>
-                {t('Complaint Heatmap')}
-              </h2>
-              <HeatMap data={heatmapData} />
             </div>
 
             {/* Problem Hotspots Section */}

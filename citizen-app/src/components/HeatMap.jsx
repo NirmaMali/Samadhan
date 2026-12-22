@@ -1,14 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { MapContainer, TileLayer, CircleMarker, Popup, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
-import 'leaflet.heat';
-import L from 'leaflet';
+import { HeatLayer as LeafletHeatLayer } from 'leaflet.heat';
 
 const HeatLayer = ({ points }) => {
   const map = useMap();
   useEffect(() => {
     if (!points.length) return undefined;
-    const layer = L.heatLayer(points.map(p => [p.lat, p.lng, p.weight]), { radius: 28, blur: 18, maxZoom: 18 });
+    const layer = new LeafletHeatLayer(points.map(p => [p.lat, p.lng, p.weight]), { radius: 28, blur: 18, maxZoom: 18 });
     layer.addTo(map);
     return () => map.removeLayer(layer);
   }, [map, points]);

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 const STATUS_CONFIG = {
   open: { label: 'Open', color: '#DC2626', bg: '#FEF2F2' },
@@ -8,6 +9,7 @@ const STATUS_CONFIG = {
 };
 
 const StatusBadge = ({ status }) => {
+  const { t } = useTranslation();
   const config = STATUS_CONFIG[status] || STATUS_CONFIG.open;
   return (
     <span
@@ -33,7 +35,7 @@ const StatusBadge = ({ status }) => {
         backgroundColor: config.color,
         marginRight: 6
       }} />
-      {config.label}
+      {t(`status.${status || 'open'}`)}
     </span>
   );
 };

@@ -236,7 +236,7 @@ const ComplaintForm = ({ onSuccess }) => {
       </div>
 
       <div style={{ marginBottom: '16px' }}>
-        <label style={labelStyle}>📍 {t('Location')}</label>
+        <label style={labelStyle}>📍 {t('form.location')}</label>
         <button
           type="button"
           onClick={detectLocation}
@@ -266,21 +266,21 @@ const ComplaintForm = ({ onSuccess }) => {
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
           <div>
-            <label style={{ ...labelStyle, fontSize: '12px' }}>{t('State')} *</label>
+            <label style={{ ...labelStyle, fontSize: '12px' }}>{t('form.state')} *</label>
             <input type="text" name="state" value={form.state} onChange={handleChange} placeholder="Karnataka" style={inputStyle}
               onFocus={(e) => { e.target.style.borderColor = '#FF6B1A'; e.target.style.backgroundColor = '#FFF'; }}
               onBlur={(e) => { e.target.style.borderColor = '#E5E7EB'; e.target.style.backgroundColor = '#FAFAFA'; }}
             />
           </div>
           <div>
-            <label style={{ ...labelStyle, fontSize: '12px' }}>{t('District')} *</label>
+            <label style={{ ...labelStyle, fontSize: '12px' }}>{t('form.district')} *</label>
             <input type="text" name="district" value={form.district} onChange={handleChange} placeholder="Mysuru" style={inputStyle}
               onFocus={(e) => { e.target.style.borderColor = '#FF6B1A'; e.target.style.backgroundColor = '#FFF'; }}
               onBlur={(e) => { e.target.style.borderColor = '#E5E7EB'; e.target.style.backgroundColor = '#FAFAFA'; }}
             />
           </div>
           <div>
-            <label style={{ ...labelStyle, fontSize: '12px' }}>{t('City')} *</label>
+            <label style={{ ...labelStyle, fontSize: '12px' }}>{t('form.city')} *</label>
             <select
               name="city"
               value={form.city}
@@ -300,7 +300,7 @@ const ComplaintForm = ({ onSuccess }) => {
               onFocus={(e) => { e.target.style.borderColor = '#FF6B1A'; e.target.style.backgroundColor = '#FFF'; }}
               onBlur={(e) => { e.target.style.borderColor = '#E5E7EB'; e.target.style.backgroundColor = '#FAFAFA'; }}
             >
-              <option value="" disabled>{t('Select city')}</option>
+              <option value="" disabled>{t('form.selectCity')}</option>
               {KARNATAKA_CITIES.map(c => (
                 <option key={c} value={c} style={{ color: '#1A1A1A' }}>{c}</option>
               ))}
@@ -310,7 +310,7 @@ const ComplaintForm = ({ onSuccess }) => {
       </div>
 
       <div style={{ marginBottom: '16px' }}>
-        <label style={labelStyle}>{t('Category')} *</label>
+        <label style={labelStyle}>{t('form.category')} *</label>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
           {CATEGORIES.map(cat => (
             <button
@@ -339,7 +339,7 @@ const ComplaintForm = ({ onSuccess }) => {
       </div>
 
       <div style={{ marginBottom: '16px' }}>
-        <label style={labelStyle}>{t('Image')} ({t('optional')})</label>
+        <label style={labelStyle}>{t('form.image')} ({t('form.optional')})</label>
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp"
@@ -372,7 +372,7 @@ const ComplaintForm = ({ onSuccess }) => {
                 fontFamily: "'DM Sans', sans-serif"
               }}
             >
-              ✕ {t('Remove image')}
+              ✕ {t('form.removeImage')}
             </button>
           </div>
         )}

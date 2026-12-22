@@ -2,11 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import API from '../api/axios';
 import ComplaintCard from '../components/ComplaintCard';
+import { useTranslation } from 'react-i18next';
 
 const Home = () => {
+  const { t } = useTranslation();
   const [recentComplaints, setRecentComplaints] = useState([]);
   const [stats, setStats] = useState(null);
-  const [city, setCity] = useState('Hunsur');
+  const [city] = useState('Hunsur');
   const [loadingComplaints, setLoadingComplaints] = useState(true);
 
   useEffect(() => {
@@ -57,7 +59,7 @@ const Home = () => {
             marginBottom: '20px',
             border: '1px solid #FFEDD5'
           }}>
-            🏛️ Civic Problem Reporting Platform
+            🏛️ {t('home.badge')}
           </div>
           <h1 style={{
             fontFamily: "'Rajdhani', sans-serif",
@@ -67,8 +69,8 @@ const Home = () => {
             lineHeight: 1.1,
             margin: '0 0 16px'
           }}>
-            Report. Upvote.<br />
-            <span style={{ color: '#FF6B1A' }}>Get it Fixed.</span>
+            {t('home.headline1')}<br />
+            <span style={{ color: '#FF6B1A' }}>{t('home.headline2')}</span>
           </h1>
           <p style={{
             fontSize: '17px',
@@ -79,7 +81,7 @@ const Home = () => {
             marginLeft: 'auto',
             marginRight: 'auto'
           }}>
-            Raise civic issues, track their progress, and upvote problems that matter to your community. Together, we make our city better.
+            {t('home.description')}
           </p>
           <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
             <Link to="/login" style={{
@@ -94,7 +96,7 @@ const Home = () => {
               transition: 'all 0.2s ease',
               letterSpacing: '0.5px'
             }}>
-              Report an Issue →
+              {t('home.hero.reportIssueButton')}
             </Link>
             <Link to="/stats" style={{
               padding: '14px 32px',
@@ -108,7 +110,7 @@ const Home = () => {
               border: '1.5px solid #E5E7EB',
               transition: 'all 0.2s ease'
             }}>
-              View Statistics
+              {t('home.statistics')}
             </Link>
           </div>
         </div>
@@ -125,13 +127,13 @@ const Home = () => {
             textAlign: 'center',
             marginBottom: '40px'
           }}>
-            How It Works
+            {t('home.how')}
           </h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '24px' }}>
             {[
-              { step: '01', title: 'Report', desc: 'File a complaint with location, category, and photos. Auto-detect your location or enter manually.', icon: '📝' },
-              { step: '02', title: 'Track', desc: 'Monitor your complaint status in real-time. See which department is handling it.', icon: '📊' },
-              { step: '03', title: 'Resolved', desc: 'Issues get addressed by the right department. Upvote to prioritize what matters most.', icon: '✅' }
+              { step: '01', title: t('home.step1Title'), desc: t('home.step1Desc'), icon: '📝' },
+              { step: '02', title: t('home.step2Title'), desc: t('home.step2Desc'), icon: '📊' },
+              { step: '03', title: t('home.step3Title'), desc: t('home.step3Desc'), icon: '✅' }
             ].map((item, idx) => (
               <div key={idx} style={{
                 backgroundColor: '#FFFFFF',
@@ -188,10 +190,10 @@ const Home = () => {
             gap: '40px',
             flexWrap: 'wrap'
           }}>
-            <StatItem label="Total Complaints" value={stats.overall.total} />
-            <StatItem label="Resolved" value={`${stats.overall.resolutionRate}%`} color="#059669" />
+            <StatItem label={t('home.total')} value={stats.overall.total} />
+            <StatItem label={t('home.resolved')} value={`${stats.overall.resolutionRate}%`} color="#059669" />
             <StatItem
-              label="Top Department"
+              label={t('home.topDepartment')}
               value={getTopDept(stats.departments)}
               color="#FF6B1A"
             />
@@ -210,7 +212,7 @@ const Home = () => {
               color: '#1A1A1A',
               margin: 0
             }}>
-              Recent Issues in {city}
+              {t('home.recent', { city })}
             </h2>
             <Link to="/dashboard" style={{
               fontSize: '13px',
@@ -219,12 +221,12 @@ const Home = () => {
               textDecoration: 'none',
               fontFamily: "'DM Sans', sans-serif"
             }}>
-              View all →
+              {t('home.report')} →
             </Link>
           </div>
 
           {loadingComplaints ? (
-            <div style={{ textAlign: 'center', padding: '40px', color: '#9CA3AF' }}>Loading...</div>
+            <div style={{ textAlign: 'center', padding: '40px', color: '#9CA3AF' }}>{t('common.loading')}</div>
           ) : recentComplaints.length === 0 ? (
             <div style={{
               textAlign: 'center',
@@ -234,7 +236,7 @@ const Home = () => {
               borderRadius: '14px',
               border: '1px solid #F0F0F0'
             }}>
-              No complaints found for {city}
+              {t('dashboard.noPublicComplaints')}
             </div>
           ) : (
             recentComplaints.map(c => (
