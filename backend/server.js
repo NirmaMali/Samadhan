@@ -9,8 +9,13 @@ const authRoutes = require('./routes/auth');
 const complaintRoutes = require('./routes/complaints');
 const statsRoutes = require('./routes/stats');
 const staffRoutes = require('./routes/staff');
+const aiRoutes = require('./routes/ai');
+const http = require('http');
+const realtime = require('./utils/realtime');
 
 const app = express();
+const server = http.createServer(app);
+realtime.init(server);
 
 // Create uploads directory if it doesn't exist
 const uploadsDir = path.join(__dirname, 'uploads');
@@ -20,7 +25,7 @@ if (!fs.existsSync(uploadsDir)) {
 
 // Middleware
 app.use(cors({
-  origin: ['http://localhost:3000', 'http://localhost:3001'],
+  origin: (process.env.CLIENT_ORIGINS || 'http://localhost:3000,http://localhost:3001').split(',').map(v => v.trim()),
   credentials: true
 }));
 app.use(express.json());
@@ -32,6 +37,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/complaints', complaintRoutes);
 app.use('/api/stats', statsRoutes);
 app.use('/api/staff', staffRoutes);
+app.use('/api/ai', aiRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
@@ -53,7 +59,7 @@ const PORT = process.env.PORT || 5000;
 mongoose.connect(process.env.MONGO_URI)
   .then(() => {
     console.log('✅ Connected to MongoDB');
-    app.listen(PORT, () => {
+    server.listen(PORT, () => {
       console.log(`🚀 Samadhan Backend running on http://localhost:${PORT}`);
     });
   })

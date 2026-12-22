@@ -31,6 +31,43 @@ const CITY_CODE_MAP = {
   "Bagalkot":    "KA-BGK-BGK"
 };
 
+// GET /api/stats/heatmap — public complaint heatmap
+router.get('/heatmap', async (req, res) => {
+  try {
+    const { city, category, status } = req.query;
+    const filter = {};
+
+    if (city) {
+      const cityBase = CITY_CODE_MAP[city];
+      if (cityBase) {
+        filter.assignedOfficeCode = { $regex: new RegExp(`^${cityBase}`) };
+      } else {
+        filter.city = { $regex: new RegExp(String(city).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') };
+      }
+    }
+    if (category) filter.category = String(category).slice(0, 20);
+    if (status) filter.status = String(status).slice(0, 20);
+
+    const complaints = await Complaint.find(filter).limit(2000).lean();
+    const severityBonus = { low: 0, medium: 0.5, high: 1, critical: 1.5 };
+    const points = [];
+
+    for (const complaint of complaints) {
+      const lat = Number(complaint.location && complaint.location.lat);
+      const lng = Number(complaint.location && complaint.location.lng);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+      const upvotes = Array.isArray(complaint.upvotes) ? complaint.upvotes.length : 0;
+      const weight = Math.min(10, 1 + (0.5 * upvotes) + (severityBonus[complaint.severity] || 0));
+      points.push({ lat, lng, weight, category: complaint.category, status: complaint.status, severity: complaint.severity });
+    }
+
+    res.json({ points, total: points.length });
+  } catch (err) {
+    console.error('Heatmap stats error:', err);
+    res.status(500).json({ message: 'Server error.' });
+  }
+});
+
 // GET /api/stats/:city — per-department stats for a city
 router.get('/:city', async (req, res) => {
   try {

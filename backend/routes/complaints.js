@@ -4,6 +4,8 @@ const multer = require('multer');
 const path = require('path');
 const Complaint = require('../models/Complaint');
 const { authMiddleware, staffOnly, citizenOnly } = require('../middleware/authMiddleware');
+const { classifyText } = require('../services/aiService');
+const { emitComplaint } = require('../utils/realtime');
 
 const CATEGORY_MAP = {
   water: 'WTR',
@@ -80,9 +82,28 @@ router.post('/', authMiddleware, citizenOnly, upload.single('image'), async (req
       return res.status(400).json({ message: 'Invalid category.' });
     }
 
-    const cityBase = CITY_CODE_MAP[city] || 'KA-MYS-HUN'; // fallback to Hunsur for unknown cities
+    const cityBase = CITY_CODE_MAP[city] || 'KA-MYS-HUN';
     const deptCode = CATEGORY_MAP[category];
     const assignedOfficeCode = `${cityBase}-${deptCode}`;
+
+    let severity;
+    let aiMeta = {};
+    if (!req.body.severity) {
+      try {
+        const ai = await classifyText({ title, description });
+        severity = ai.severity;
+        aiMeta = { source: ai.source, confidence: ai.confidence };
+      } catch (_) {}
+    } else if (['low', 'medium', 'high', 'critical'].includes(req.body.severity)) {
+      severity = req.body.severity;
+    }
+
+    if (req.body.imageLabel) {
+      aiMeta.imageLabel = String(req.body.imageLabel).slice(0, 80);
+    }
+    if (typeof req.body.imageMatch !== 'undefined') {
+      aiMeta.imageMatch = String(req.body.imageMatch) === 'true';
+    }
 
     const complaint = await Complaint.create({
       title,
@@ -98,8 +119,12 @@ router.post('/', authMiddleware, citizenOnly, upload.single('image'), async (req
       imageUrl: req.file ? `/uploads/${req.file.filename}` : '',
       citizenId: req.user.id,
       assignedOfficeCode,
-      isPublic: isPublic !== 'false'
+      isPublic: isPublic !== 'false',
+      ...(severity ? { severity } : {}),
+      aiMeta
     });
+
+    try { emitComplaint('complaint:created', complaint); } catch (_) {}
 
     res.status(201).json({ complaint, assignedOfficeCode });
   } catch (err) {
@@ -200,6 +225,8 @@ router.put('/:id/status', authMiddleware, staffOnly, async (req, res) => {
       return res.status(404).json({ message: 'Complaint not found.' });
     }
 
+    try { emitComplaint('complaint:status', complaint); } catch (_) {}
+
     res.json(complaint);
   } catch (err) {
     console.error('Update status error:', err);
@@ -225,6 +252,8 @@ router.post('/:id/upvote', authMiddleware, citizenOnly, async (req, res) => {
     }
 
     await complaint.save();
+    try { emitComplaint('complaint:upvoted', complaint); } catch (_) {}
+
     res.json({ upvotes: complaint.upvotes, count: complaint.upvotes.length });
   } catch (err) {
     console.error('Upvote error:', err);
