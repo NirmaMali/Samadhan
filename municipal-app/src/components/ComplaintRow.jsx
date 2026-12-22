@@ -156,6 +156,12 @@ const ComplaintRow = ({ complaint, onStatusUpdated }) => {
                 <span>🌐 Coords: {complaint.location.lat.toFixed(4)}, {complaint.location.lng.toFixed(4)}</span>
               )}
             </div>
+
+            {complaint.severity && (
+              <span style={{ padding: '2px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 700, textTransform: 'capitalize', backgroundColor: complaint.severity === 'critical' ? '#FEE2E2' : complaint.severity === 'high' ? '#FFEDD5' : '#F3F4F6', color: complaint.severity === 'critical' ? '#DC2626' : complaint.severity === 'high' ? '#C2410C' : '#6B7280', fontFamily: "'DM Sans', sans-serif" }}>
+                {complaint.severity}
+              </span>
+            )}
           </div>
         </div>
       )}

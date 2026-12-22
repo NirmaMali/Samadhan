@@ -1,9 +1,11 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useSocket } from '../context/SocketContext';
 
 const Navbar = () => {
   const { isAuthenticated, user, logout } = useAuth();
+  const { connected } = useSocket();
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -99,6 +101,7 @@ const Navbar = () => {
           }}>
             {user.name?.charAt(0)?.toUpperCase()}
           </div>
+          <span style={{ fontSize: '12px', color: connected ? '#059669' : '#9CA3AF', fontWeight: 700, fontFamily: "'DM Sans', sans-serif" }}>● Live</span>
           <button
             onClick={handleLogout}
             style={{

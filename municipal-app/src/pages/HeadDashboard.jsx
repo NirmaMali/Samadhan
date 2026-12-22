@@ -4,6 +4,18 @@ import { useAuth } from '../context/AuthContext';
 import API from '../api/axios';
 import DeptStatsTable from '../components/DeptStatsTable';
 import ComplaintRow from '../components/ComplaintRow';
+import { useRealtime } from '../context/SocketContext';
+import Toast from '../components/Toast';
+import HeatMap from '../components/HeatMap';
+
+const OFFICE_CITY_MAP = {
+  'KA-BNG-BNG': 'Bangalore', 'KA-MYS-MYS': 'Mysore', 'KA-MYS-HUN': 'Hunsur', 'KA-DK-MNG': 'Mangalore',
+  'KA-DWD-HBL': 'Hubli', 'KA-DWD-DWD': 'Dharwad', 'KA-BGM-BGM': 'Belagavi', 'KA-GBG-GBG': 'Kalaburagi',
+  'KA-BLR-BLR': 'Ballari', 'KA-SMG-SMG': 'Shivamogga', 'KA-TMK-TMK': 'Tumkur', 'KA-RCH-RCH': 'Raichur',
+  'KA-BJP-BJP': 'Vijayapura', 'KA-DVG-DVG': 'Davanagere', 'KA-UDP-UDP': 'Udupi', 'KA-HSN-HSN': 'Hassan',
+  'KA-MDY-MDY': 'Mandya', 'KA-CKM-CKM': 'Chikmagalur', 'KA-CTD-CTD': 'Chitradurga', 'KA-KLR-KLR': 'Kolar',
+  'KA-BDR-BDR': 'Bidar', 'KA-GDG-GDG': 'Gadag', 'KA-HSP-HSP': 'Hospet', 'KA-BGK-BGK': 'Bagalkot'
+};
 
 const DEPARTMENTS = [
   { value: 'water', label: 'Water Supply', icon: '💧' },
@@ -33,6 +45,13 @@ const HeadDashboard = () => {
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [copied, setCopied] = useState(false);
 
+  // Realtime toast and heatmap/filter state
+  const [toast, setToast] = useState('');
+  const [heatPoints, setHeatPoints] = useState([]);
+  const [heatLoading, setHeatLoading] = useState(false);
+  const [category, setCategory] = useState('');
+  const [status, setStatus] = useState('');
+
   useEffect(() => {
     if (!isAuthenticated) { navigate('/'); return; }
     if (user?.role !== 'head') { navigate('/officer-dashboard'); return; }
@@ -41,9 +60,10 @@ const HeadDashboard = () => {
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
+      const city = user?.city || OFFICE_CITY_MAP[String(user?.officeCode || '').split('-').slice(0, 3).join('-')] || 'Hunsur';
       const [complaintsRes, statsRes] = await Promise.all([
         API.get('/api/complaints/assigned', { params: { status: filterStatus !== 'all' ? filterStatus : undefined } }),
-        API.get(`/api/stats/Hunsur`)
+        API.get(`/api/stats/${encodeURIComponent(city)}`)
       ]);
       setComplaints(complaintsRes.data);
       setStats(statsRes.data);
@@ -51,7 +71,7 @@ const HeadDashboard = () => {
       console.error('Failed to fetch data:', err);
     }
     setLoading(false);
-  }, [filterStatus]);
+  }, [filterStatus, user]);
 
   const fetchStaff = useCallback(async () => {
     setStaffLoading(true);
@@ -135,6 +155,31 @@ const HeadDashboard = () => {
     boxSizing: 'border-box'
   };
 
+  const headCity = user?.city || OFFICE_CITY_MAP[String(user?.officeCode || '').split('-').slice(0, 3).join('-')] || 'Hunsur';
+
+  useEffect(() => {
+    if (!isAuthenticated || user?.role !== 'head') return undefined;
+    const timer = setTimeout(async () => {
+      setHeatLoading(true);
+      try {
+        const { data } = await API.get('/api/stats/heatmap', { params: { city: headCity, category: category || undefined, status: status || undefined } });
+        setHeatPoints(data.points || []);
+      } catch (_) { setHeatPoints([]); }
+      setHeatLoading(false);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [headCity, category, status, isAuthenticated, user]);
+
+  useRealtime('complaint:created', payload => {
+    setComplaints(prev => prev.some(c => c._id === payload._id) ? prev : [payload, ...prev]);
+    setToast(`New complaint: ${payload.title}`);
+    setTimeout(fetchData, 300);
+  });
+  useRealtime('complaint:status', payload => {
+    setComplaints(prev => prev.map(c => c._id === payload._id ? { ...c, status: payload.status, severity: payload.severity || c.severity } : c));
+    setTimeout(fetchData, 300);
+  });
+
   return (
     <div style={{ minHeight: 'calc(100vh - 64px)', backgroundColor: '#FAFAFA' }}>
       <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '32px 24px' }}>
@@ -209,6 +254,12 @@ const HeadDashboard = () => {
                 Department Performance
               </h2>
               <DeptStatsTable stats={stats} />
+
+              {/* Hotspot Map Section */}
+              <h2 style={{ fontFamily: "'Rajdhani', sans-serif", fontSize: '20px', fontWeight: 700, color: '#1A1A1A', margin: '28px 0 14px' }}>Hotspot Map</h2>
+              <div style={{ background: '#FFFFFF', borderRadius: '16px', border: '1px solid #F0F0F0', padding: '16px', marginBottom: '24px' }}>
+                <HeatMap points={heatPoints} loading={heatLoading} category={category} status={status} onCategoryChange={setCategory} onStatusChange={setStatus} />
+              </div>
             </>
           )
         )}
@@ -480,6 +531,8 @@ const HeadDashboard = () => {
           </>
         )}
       </div>
+
+      {toast && <Toast message={toast} onClose={() => setToast('')} />}
 
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>

@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import API from '../api/axios';
 import ComplaintRow from '../components/ComplaintRow';
+import { useRealtime } from '../context/SocketContext';
+import Toast from '../components/Toast';
 
 const OfficerDashboard = () => {
   const { user, isAuthenticated } = useAuth();
@@ -10,6 +12,8 @@ const OfficerDashboard = () => {
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState('all');
+  const [sortPriority, setSortPriority] = useState(false);
+  const [toast, setToast] = useState('');
 
   useEffect(() => {
     if (!isAuthenticated) { navigate('/'); return; }
@@ -20,20 +24,31 @@ const OfficerDashboard = () => {
     setLoading(true);
     try {
       const { data } = await API.get('/api/complaints/assigned', {
-        params: { status: filterStatus !== 'all' ? filterStatus : undefined }
+        params: { 
+          status: filterStatus !== 'all' ? filterStatus : undefined,
+          priority: sortPriority ? 'high' : undefined
+        }
       });
       setComplaints(data);
     } catch (err) {
       console.error('Failed to fetch complaints:', err);
     }
     setLoading(false);
-  }, [filterStatus]);
+  }, [filterStatus, sortPriority]);
 
   useEffect(() => {
     if (isAuthenticated && user?.role === 'officer') fetchComplaints();
   }, [fetchComplaints, isAuthenticated, user]);
 
-  const allComplaints = complaints;
+  const allComplaints = sortPriority
+    ? [...complaints].sort((a, b) => {
+        const rank = { critical: 4, high: 3, medium: 2, low: 1 };
+        const aScore = (rank[a.severity] || 0) * 10 + (a.upvotes?.length || 0);
+        const bScore = (rank[b.severity] || 0) * 10 + (b.upvotes?.length || 0);
+        return bScore - aScore;
+      })
+    : complaints;
+
   const statusCounts = {
     all: allComplaints.length,
     open: allComplaints.filter(c => c.status === 'open').length,
@@ -45,6 +60,14 @@ const OfficerDashboard = () => {
   const statuses = ['all', 'open', 'in-progress', 'resolved', 'closed'];
   const statusLabels = { all: 'All', open: 'Open', 'in-progress': 'In Progress', resolved: 'Resolved', closed: 'Closed' };
   const statusColors = { all: '#1A1A1A', open: '#DC2626', 'in-progress': '#D97706', resolved: '#059669', closed: '#6B7280' };
+
+  useRealtime('complaint:created', payload => {
+    setComplaints(prev => prev.some(c => c._id === payload._id) ? prev : [payload, ...prev]);
+    setToast(`New complaint: ${payload.title}`);
+  });
+  useRealtime('complaint:status', payload => {
+    setComplaints(prev => prev.map(c => c._id === payload._id ? { ...c, status: payload.status, severity: payload.severity || c.severity } : c));
+  });
 
   return (
     <div style={{ minHeight: 'calc(100vh - 64px)', backgroundColor: '#FAFAFA' }}>
@@ -136,6 +159,45 @@ const OfficerDashboard = () => {
           ))}
         </div>
 
+        {/* Priority Toggle */}
+        <div style={{ marginBottom: '24px' }}>
+          <label style={{ fontSize: '14px', color: '#1A1A1A', fontWeight: 600, fontFamily: "'DM Sans', sans-serif", marginRight: '12px' }}>
+            Sort by Priority
+          </label>
+          <button
+            onClick={() => setSortPriority(prev => !prev)}
+            style={{
+              padding: '10px 16px',
+              borderRadius: '10px',
+              border: '1.5px solid #E5E7EB',
+              backgroundColor: sortPriority ? '#FFEDD5' : '#FFFFFF',
+              color: sortPriority ? '#C2410C' : '#6B7280',
+              fontSize: '13px',
+              fontWeight: 600,
+              fontFamily: "'DM Sans', sans-serif",
+              cursor: 'pointer',
+              transition: 'all 0.15s ease',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px'
+            }}
+          >
+            <span style={{
+              display: 'inline-block',
+              width: '10px',
+              height: '10px',
+              borderRadius: '50%',
+              backgroundColor: sortPriority ? '#C2410C' : '#9CA3AF',
+              transition: 'background-color 0.15s ease'
+            }} />
+            {sortPriority ? 'High Priority First' : 'Default Order'}
+          </button>
+        </div>
+
+        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', marginBottom: '16px', fontSize: '13px', color: '#6B7280', fontFamily: "'DM Sans', sans-serif" }}>
+          <input type="checkbox" checked={sortPriority} onChange={e => setSortPriority(e.target.checked)} /> Priority (severity + upvotes)
+        </label>
+
         {/* Complaints */}
         {loading ? (
           <div style={{ textAlign: 'center', padding: '60px', color: '#9CA3AF' }}>Loading complaints...</div>
@@ -156,9 +218,14 @@ const OfficerDashboard = () => {
             </p>
           </div>
         ) : (
-          complaints.map(c => (
+          allComplaints.map(c => (
             <ComplaintRow key={c._id} complaint={c} onStatusUpdated={fetchComplaints} />
           ))
+        )}
+
+        {/* Toast Notification */}
+        {toast && (
+          <Toast message={toast} onClose={() => setToast('')} />
         )}
       </div>
     </div>
