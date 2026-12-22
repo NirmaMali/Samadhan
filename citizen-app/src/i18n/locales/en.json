@@ -1,0 +1,12 @@
+{
+  "nav":{"home":"Home","stats":"Statistics","dashboard":"Dashboard","login":"Login","logout":"Logout","live":"Live","install":"Install app"},
+  "tabs":{"file":"File Complaint","my":"My Complaints","public":"Public Feed"},
+  "form":{"title":"Title","titlePlaceholder":"e.g., Broken water pipe on MG Road","description":"Description","descriptionPlaceholder":"Describe the issue in detail...","location":"Location","detect":"Auto-detect Location","detecting":"Detecting...","state":"State","district":"District","city":"City","selectCity":"Select city","category":"Category","image":"Image (optional)","removeImage":"Remove image","submit":"Submit Complaint","submitting":"Submitting...","required":"Please fill in all required fields","success":"Complaint filed! Assigned to:"},
+  "category":{"water":"Water Supply","roads":"Roads & Potholes","electricity":"Electricity","sanitation":"Sanitation","parks":"Parks & Gardens","other":"Other"},
+  "status":{"all":"All","open":"Open","in-progress":"In Progress","resolved":"Resolved","closed":"Closed"},
+  "stats":{"title":"City Statistics","subtitle":"Department-wise complaint performance","search":"Search","hotspots":"Problem Hotspots","total":"Total Complaints","resolved":"Resolved","resolutionRate":"Resolution Rate"},
+  "login":{"title":"Citizen Login","otp":"Phone OTP","aadhaar":"Aadhaar","phone":"Phone Number","phonePlaceholder":"10-digit phone number","sendOtp":"Send OTP","verifyOtp":"Verify OTP","otpLabel":"Enter OTP","aadhaarLabel":"Aadhaar Number","aadhaarPlaceholder":"12-digit Aadhaar number","login":"Login"},
+  "voice":{"unsupported":"Voice input not supported in this browser","start":"Start voice input","stop":"Stop voice input","error":"Voice input permission denied or unavailable"},
+  "toasts":{"newVersion":"New version available, refresh","status":"Complaint status updated","installed":"App installed"},
+  "errors":{"imageSize":"Image must be less than 5MB","location":"Geolocation is not supported by your browser","locationDenied":"Location access denied. Please fill in manually","failed":"Failed to submit complaint."}
+}

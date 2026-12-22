@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import API from '../api/axios';
+import { useTranslation } from 'react-i18next';
+import VoiceInput from './VoiceInput';
 
 const KARNATAKA_CITIES = [
   "Bangalore","Mysore","Hunsur","Mangalore","Hubli","Dharwad",
@@ -41,6 +43,8 @@ const labelStyle = {
 };
 
 const ComplaintForm = ({ onSuccess }) => {
+  const { t } = useTranslation();
+  
   const [form, setForm] = useState({
     title: '',
     description: '',
@@ -57,6 +61,9 @@ const ComplaintForm = ({ onSuccess }) => {
   const [locLoading, setLocLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [aiSuggestion, setAiSuggestion] = useState(null);
+  const [imageAnalysis, setImageAnalysis] = useState(null);
+  const [severity, setSeverity] = useState('');
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -72,6 +79,12 @@ const ComplaintForm = ({ onSuccess }) => {
       }
       setImage(file);
       setImagePreview(URL.createObjectURL(file));
+      setImageAnalysis(null);
+      const imageData = new FormData();
+      imageData.append('image', file);
+      API.post('/api/ai/analyze-image', imageData, { headers: { 'Content-Type': 'multipart/form-data' } })
+        .then(({ data }) => setImageAnalysis(data))
+        .catch(() => setImageAnalysis(null));
     }
   };
 
@@ -145,6 +158,9 @@ const ComplaintForm = ({ onSuccess }) => {
       const formData = new FormData();
       Object.keys(form).forEach(key => formData.append(key, form[key]));
       if (image) formData.append('image', image);
+      if (severity) formData.append('severity', severity);
+      if (imageAnalysis?.label) formData.append('imageLabel', imageAnalysis.label);
+      if (imageAnalysis?.category) formData.append('imageMatch', String(form.category === imageAnalysis.category));
 
       const { data } = await API.post('/api/complaints', formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
@@ -154,12 +170,31 @@ const ComplaintForm = ({ onSuccess }) => {
       setForm({ title: '', description: '', category: '', state: '', district: '', city: '', lat: '', lng: '' });
       setImage(null);
       setImagePreview(null);
+      setSeverity('');
+      setAiSuggestion(null);
+      setImageAnalysis(null);
       if (onSuccess) onSuccess();
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to submit complaint.');
     }
     setLoading(false);
   };
+
+  useEffect(() => {
+    if (form.description.trim().length < 15) {
+      setAiSuggestion(null);
+      return undefined;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const { data } = await API.post('/api/ai/classify', { title: form.title, description: form.description });
+        setAiSuggestion(data);
+      } catch (_) {
+        setAiSuggestion(null);
+      }
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [form.description, form.title]);
 
   return (
     <form onSubmit={handleSubmit}>
@@ -184,13 +219,16 @@ const ComplaintForm = ({ onSuccess }) => {
       )}
 
       <div style={{ marginBottom: '16px' }}>
-        <label style={labelStyle}>Title *</label>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <label style={labelStyle}>{t('form.title')} *</label>
+          <VoiceInput onText={text => setForm(prev => ({ ...prev, title: `${prev.title}${prev.title ? ' ' : ''}${text}` }))} />
+        </div>
         <input
           type="text"
           name="title"
           value={form.title}
           onChange={handleChange}
-          placeholder="e.g., Broken water pipe on MG Road"
+          placeholder={t('form.titlePlaceholder')}
           style={inputStyle}
           onFocus={(e) => { e.target.style.borderColor = '#FF6B1A'; e.target.style.backgroundColor = '#FFF'; }}
           onBlur={(e) => { e.target.style.borderColor = '#E5E7EB'; e.target.style.backgroundColor = '#FAFAFA'; }}
@@ -198,7 +236,7 @@ const ComplaintForm = ({ onSuccess }) => {
       </div>
 
       <div style={{ marginBottom: '16px' }}>
-        <label style={labelStyle}>📍 Location</label>
+        <label style={labelStyle}>📍 {t('Location')}</label>
         <button
           type="button"
           onClick={detectLocation}
@@ -228,21 +266,21 @@ const ComplaintForm = ({ onSuccess }) => {
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
           <div>
-            <label style={{ ...labelStyle, fontSize: '12px' }}>State *</label>
+            <label style={{ ...labelStyle, fontSize: '12px' }}>{t('State')} *</label>
             <input type="text" name="state" value={form.state} onChange={handleChange} placeholder="Karnataka" style={inputStyle}
               onFocus={(e) => { e.target.style.borderColor = '#FF6B1A'; e.target.style.backgroundColor = '#FFF'; }}
               onBlur={(e) => { e.target.style.borderColor = '#E5E7EB'; e.target.style.backgroundColor = '#FAFAFA'; }}
             />
           </div>
           <div>
-            <label style={{ ...labelStyle, fontSize: '12px' }}>District *</label>
+            <label style={{ ...labelStyle, fontSize: '12px' }}>{t('District')} *</label>
             <input type="text" name="district" value={form.district} onChange={handleChange} placeholder="Mysuru" style={inputStyle}
               onFocus={(e) => { e.target.style.borderColor = '#FF6B1A'; e.target.style.backgroundColor = '#FFF'; }}
               onBlur={(e) => { e.target.style.borderColor = '#E5E7EB'; e.target.style.backgroundColor = '#FAFAFA'; }}
             />
           </div>
           <div>
-            <label style={{ ...labelStyle, fontSize: '12px' }}>City *</label>
+            <label style={{ ...labelStyle, fontSize: '12px' }}>{t('City')} *</label>
             <select
               name="city"
               value={form.city}
@@ -262,7 +300,7 @@ const ComplaintForm = ({ onSuccess }) => {
               onFocus={(e) => { e.target.style.borderColor = '#FF6B1A'; e.target.style.backgroundColor = '#FFF'; }}
               onBlur={(e) => { e.target.style.borderColor = '#E5E7EB'; e.target.style.backgroundColor = '#FAFAFA'; }}
             >
-              <option value="" disabled>Select city</option>
+              <option value="" disabled>{t('Select city')}</option>
               {KARNATAKA_CITIES.map(c => (
                 <option key={c} value={c} style={{ color: '#1A1A1A' }}>{c}</option>
               ))}
@@ -272,7 +310,7 @@ const ComplaintForm = ({ onSuccess }) => {
       </div>
 
       <div style={{ marginBottom: '16px' }}>
-        <label style={labelStyle}>Category *</label>
+        <label style={labelStyle}>{t('Category')} *</label>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
           {CATEGORIES.map(cat => (
             <button
@@ -294,14 +332,14 @@ const ComplaintForm = ({ onSuccess }) => {
               }}
             >
               <span style={{ fontSize: '20px', display: 'block', marginBottom: '4px' }}>{cat.icon}</span>
-              {cat.label}
+              {t(`category.${cat.value}`)}
             </button>
           ))}
         </div>
       </div>
 
       <div style={{ marginBottom: '16px' }}>
-        <label style={labelStyle}>Image (optional)</label>
+        <label style={labelStyle}>{t('Image')} ({t('optional')})</label>
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp"
@@ -322,7 +360,7 @@ const ComplaintForm = ({ onSuccess }) => {
             }} />
             <button
               type="button"
-              onClick={() => { setImage(null); setImagePreview(null); }}
+              onClick={() => { setImage(null); setImagePreview(null); setImageAnalysis(null); }}
               style={{
                 display: 'block',
                 marginTop: '6px',
@@ -334,19 +372,22 @@ const ComplaintForm = ({ onSuccess }) => {
                 fontFamily: "'DM Sans', sans-serif"
               }}
             >
-              ✕ Remove image
+              ✕ {t('Remove image')}
             </button>
           </div>
         )}
       </div>
 
       <div style={{ marginBottom: '20px' }}>
-        <label style={labelStyle}>Description *</label>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <label style={labelStyle}>{t('form.description')} *</label>
+          <VoiceInput onText={text => setForm(prev => ({ ...prev, description: `${prev.description}${prev.description ? ' ' : ''}${text}` }))} />
+        </div>
         <textarea
           name="description"
           value={form.description}
           onChange={handleChange}
-          placeholder="Describe the issue in detail..."
+          placeholder={t('form.descriptionPlaceholder')}
           rows={4}
           style={{
             ...inputStyle,
@@ -357,6 +398,25 @@ const ComplaintForm = ({ onSuccess }) => {
           onBlur={(e) => { e.target.style.borderColor = '#E5E7EB'; e.target.style.backgroundColor = '#FAFAFA'; }}
         />
       </div>
+
+      {aiSuggestion && (
+        <div style={{ marginTop: '10px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#6B7280', fontFamily: "'DM Sans', sans-serif" }}>
+          <span>AI suggests: {CATEGORIES.find(c => c.value === aiSuggestion.category)?.label || aiSuggestion.category}, {aiSuggestion.severity} severity</span>
+          <button type="button" onClick={() => { setForm(prev => ({ ...prev, category: aiSuggestion.category })); setSeverity(aiSuggestion.severity); }} style={{ border: '1px solid #FF6B1A', background: '#FFF7ED', color: '#FF6B1A', borderRadius: '8px', padding: '4px 8px', cursor: 'pointer', fontWeight: 700 }}>Apply</button>
+        </div>
+      )}
+
+      {imageAnalysis && (
+        <div style={{ marginTop: '8px', fontSize: '12px', color: '#6B7280', fontFamily: "'DM Sans', sans-serif" }}>
+          Photo looks like: {imageAnalysis.label} ({CATEGORIES.find(c => c.value === imageAnalysis.category)?.label || imageAnalysis.category})
+          {form.category && form.category !== imageAnalysis.category && (
+            <div style={{ marginTop: '4px', color: '#D97706' }}>
+              Photo suggests {CATEGORIES.find(c => c.value === imageAnalysis.category)?.label || imageAnalysis.category}. Switch?
+              {' '}<button type="button" onClick={() => setForm(prev => ({ ...prev, category: imageAnalysis.category }))} style={{ border: 'none', background: 'none', color: '#FF6B1A', fontWeight: 700, cursor: 'pointer', padding: 0 }}>Switch</button>
+            </div>
+          )}
+        </div>
+      )}
 
       <button
         type="submit"
@@ -379,7 +439,7 @@ const ComplaintForm = ({ onSuccess }) => {
         onMouseEnter={(e) => { if (!loading) e.target.style.backgroundColor = '#E85D10'; }}
         onMouseLeave={(e) => { e.target.style.backgroundColor = '#FF6B1A'; }}
       >
-        {loading ? 'Submitting...' : 'Submit Complaint'}
+        {loading ? t('form.submitting') : t('form.submit')}
       </button>
     </form>
   );

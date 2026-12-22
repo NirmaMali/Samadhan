@@ -5,8 +5,12 @@ import API from '../api/axios';
 import ComplaintForm from '../components/ComplaintForm';
 import ComplaintCard from '../components/ComplaintCard';
 import StatusBadge from '../components/StatusBadge';
+import { useRealtime } from '../context/SocketContext';
+import Toast from '../components/Toast';
+import { useTranslation } from 'react-i18next';
 
 const Dashboard = () => {
+  const { t } = useTranslation();
   const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('file');
@@ -14,6 +18,7 @@ const Dashboard = () => {
   const [publicComplaints, setPublicComplaints] = useState([]);
   const [loadingMy, setLoadingMy] = useState(false);
   const [loadingPublic, setLoadingPublic] = useState(false);
+  const [toast, setToast] = useState('');
 
   // Public feed filters
   const [sortBy, setSortBy] = useState('newest');
@@ -63,6 +68,20 @@ const Dashboard = () => {
     }
   };
 
+  // Realtime updates
+  useRealtime('complaint:status', payload => {
+    setMyComplaints(prev => prev.map(c => c._id === payload._id ? { ...c, status: payload.status, severity: payload.severity || c.severity, updatedAt: payload.updatedAt } : c));
+    setPublicComplaints(prev => prev.map(c => c._id === payload._id ? { ...c, status: payload.status, severity: payload.severity || c.severity, updatedAt: payload.updatedAt } : c));
+  });
+
+  useRealtime('complaint:upvoted', payload => {
+    setPublicComplaints(prev => prev.map(c => c._id === payload._id ? { ...c, upvoteCount: payload.upvoteCount } : c));
+  });
+
+  useRealtime('complaint:created', payload => {
+    setPublicComplaints(prev => prev.some(c => c._id === payload._id) ? prev : [payload, ...prev]);
+  });
+
   const tabs = [
     { key: 'file', label: '📝 File Complaint' },
     { key: 'my', label: '📋 My Complaints' },
@@ -81,10 +100,10 @@ const Dashboard = () => {
             color: '#1A1A1A',
             margin: '0 0 4px'
           }}>
-            Dashboard
+            {t('dashboard.title')}
           </h1>
           <p style={{ fontSize: '14px', color: '#9CA3AF', margin: 0, fontFamily: "'DM Sans', sans-serif" }}>
-            Welcome back{user?.name ? `, ${user.name}` : ''}
+            {t('dashboard.welcome')}{user?.name ? `, ${user.name}` : ''}
           </p>
         </div>
 
@@ -136,7 +155,7 @@ const Dashboard = () => {
               color: '#1A1A1A',
               margin: '0 0 20px'
             }}>
-              File a New Complaint
+              {t('dashboard.fileComplaint')}
             </h2>
             <ComplaintForm onSuccess={() => { setActiveTab('my'); fetchMyComplaints(); }} />
           </div>
@@ -145,7 +164,7 @@ const Dashboard = () => {
         {activeTab === 'my' && (
           <div>
             {loadingMy ? (
-              <div style={{ textAlign: 'center', padding: '40px', color: '#9CA3AF' }}>Loading...</div>
+              <div style={{ textAlign: 'center', padding: '40px', color: '#9CA3AF' }}>{t('common.loading')}...</div>
             ) : myComplaints.length === 0 ? (
               <div style={{
                 textAlign: 'center',
@@ -156,10 +175,10 @@ const Dashboard = () => {
               }}>
                 <span style={{ fontSize: '48px', display: 'block', marginBottom: '16px' }}>📝</span>
                 <h3 style={{ fontFamily: "'Rajdhani', sans-serif", fontSize: '20px', fontWeight: 700, color: '#1A1A1A', margin: '0 0 8px' }}>
-                  No complaints yet
+                  {t('dashboard.noComplaintsTitle')}
                 </h3>
                 <p style={{ fontSize: '14px', color: '#9CA3AF', margin: 0 }}>
-                  File your first complaint to get started
+                  {t('dashboard.noComplaintsDescription')}
                 </p>
               </div>
             ) : (
@@ -223,8 +242,8 @@ const Dashboard = () => {
                   cursor: 'pointer'
                 }}
               >
-                <option value="newest">Newest</option>
-                <option value="upvotes">Most Upvoted</option>
+                <option value="newest">{t('dashboard.newest')}</option>
+                <option value="upvotes">{t('dashboard.mostUpvoted')}</option>
               </select>
               <select
                 value={filterCategory}
@@ -240,13 +259,13 @@ const Dashboard = () => {
                   cursor: 'pointer'
                 }}
               >
-                <option value="">All Categories</option>
-                <option value="water">Water</option>
-                <option value="roads">Roads</option>
-                <option value="electricity">Electricity</option>
-                <option value="sanitation">Sanitation</option>
-                <option value="parks">Parks</option>
-                <option value="other">Other</option>
+                <option value="">{t('dashboard.allCategories')}</option>
+                <option value="water">{t('categories.water')}</option>
+                <option value="roads">{t('categories.roads')}</option>
+                <option value="electricity">{t('categories.electricity')}</option>
+                <option value="sanitation">{t('categories.sanitation')}</option>
+                <option value="parks">{t('categories.parks')}</option>
+                <option value="other">{t('categories.other')}</option>
               </select>
               <select
                 value={filterStatus}
@@ -262,22 +281,22 @@ const Dashboard = () => {
                   cursor: 'pointer'
                 }}
               >
-                <option value="">All Statuses</option>
-                <option value="open">Open</option>
-                <option value="in-progress">In Progress</option>
-                <option value="resolved">Resolved</option>
-                <option value="closed">Closed</option>
+                <option value="">{t('dashboard.allStatuses')}</option>
+                <option value="open">{t('statuses.open')}</option>
+                <option value="in-progress">{t('statuses.inProgress')}</option>
+                <option value="resolved">{t('statuses.resolved')}</option>
+                <option value="closed">{t('statuses.closed')}</option>
               </select>
             </div>
 
             {loadingPublic ? (
-              <div style={{ textAlign: 'center', padding: '40px', color: '#9CA3AF' }}>Loading...</div>
+              <div style={{ textAlign: 'center', padding: '40px', color: '#9CA3AF' }}>{t('common.loading')}...</div>
             ) : publicComplaints.length === 0 ? (
               <div style={{
                 textAlign: 'center', padding: '60px 24px',
                 backgroundColor: '#FFFFFF', borderRadius: '16px', border: '1px solid #F0F0F0'
               }}>
-                <p style={{ fontSize: '14px', color: '#9CA3AF' }}>No public complaints found</p>
+                <p style={{ fontSize: '14px', color: '#9CA3AF' }}>{t('dashboard.noPublicComplaints')}</p>
               </div>
             ) : (
               publicComplaints.map(c => (
@@ -292,6 +311,8 @@ const Dashboard = () => {
             )}
           </div>
         )}
+
+        {toast && <Toast message={toast} onClose={() => setToast('')} />}
       </div>
     </div>
   );

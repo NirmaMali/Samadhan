@@ -1,0 +1,12 @@
+{
+  "nav":{"home":"मुखपृष्ठ","stats":"आँकड़े","dashboard":"डैशबोर्ड","login":"लॉगिन","logout":"लॉगआउट","live":"लाइव","install":"ऐप इंस्टॉल करें"},
+  "tabs":{"file":"शिकायत दर्ज करें","my":"मेरी शिकायतें","public":"सार्वजनिक फ़ीड"},
+  "form":{"title":"शीर्षक","titlePlaceholder":"उदा., MG रोड पर टूटी पानी की पाइप","description":"विवरण","descriptionPlaceholder":"समस्या का विस्तार से वर्णन करें...","location":"स्थान","detect":"स्थान अपने-आप पहचानें","detecting":"पहचान जारी है...","state":"राज्य","district":"जिला","city":"शहर","selectCity":"शहर चुनें","category":"श्रेणी","image":"चित्र (वैकल्पिक)","removeImage":"चित्र हटाएँ","submit":"शिकायत जमा करें","submitting":"जमा हो रहा है...","required":"कृपया सभी आवश्यक फ़ील्ड भरें","success":"शिकायत दर्ज हुई! कार्यालय:"},
+  "category":{"water":"पानी की आपूर्ति","roads":"सड़क और गड्ढे","electricity":"बिजली","sanitation":"स्वच्छता","parks":"पार्क और उद्यान","other":"अन्य"},
+  "status":{"all":"सभी","open":"खुली","in-progress":"प्रगति में","resolved":"सुलझा दी","closed":"बंद"},
+  "stats":{"title":"शहर के आँकड़े","subtitle":"विभागवार शिकायत प्रदर्शन","search":"खोजें","hotspots":"समस्या हॉटस्पॉट","total":"कुल शिकायतें","resolved":"सुलझी हुई","resolutionRate":"समाधान दर"},
+  "login":{"title":"नागरिक लॉगिन","otp":"फोन OTP","aadhaar":"आधार","phone":"फोन नंबर","phonePlaceholder":"10 अंकों का फोन नंबर","sendOtp":"OTP भेजें","verifyOtp":"OTP सत्यापित करें","otpLabel":"OTP दर्ज करें","aadhaarLabel":"आधार नंबर","aadhaarPlaceholder":"12 अंकों का आधार नंबर","login":"लॉगिन"},
+  "voice":{"unsupported":"इस ब्राउज़र में वॉइस इनपुट उपलब्ध नहीं है","start":"वॉइस इनपुट शुरू करें","stop":"वॉइस इनपुट रोकें","error":"वॉइस इनपुट अनुमति अस्वीकृत या अनुपलब्ध"},
+  "toasts":{"newVersion":"नया संस्करण उपलब्ध है, रिफ्रेश करें","status":"शिकायत की स्थिति अपडेट हुई","installed":"ऐप इंस्टॉल हुआ"},
+  "errors":{"imageSize":"चित्र 5MB से छोटा होना चाहिए","location":"आपका ब्राउज़र भूस्थान का समर्थन नहीं करता","locationDenied":"स्थान अनुमति अस्वीकृत। कृपया मैन्युअल रूप से भरें","failed":"शिकायत जमा नहीं हो सकी।"}
+}

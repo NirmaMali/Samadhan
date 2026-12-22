@@ -2,11 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import API from '../api/axios';
+import { useTranslation } from 'react-i18next';
 
 const Login = () => {
   const [tab, setTab] = useState('phone');
   const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   // Phone OTP state
   const [phone, setPhone] = useState('');
@@ -152,7 +154,7 @@ const Login = () => {
             color: '#1A1A1A',
             margin: '0 0 4px'
           }}>
-            Citizen Login
+            {t('login.title')}
           </h1>
           <p style={{ fontSize: '14px', color: '#9CA3AF', margin: 0 }}>
             Login to report and track civic issues
