@@ -5,31 +5,28 @@ import { useAuth } from './AuthContext';
 const SocketContext = createContext({ socket: null, connected: false });
 
 export const SocketProvider = ({ children }) => {
-  const { token, isAuthenticated, user } = useAuth();
-  const socketRef = useRef(null);
+  const { token } = useAuth();
+  const [socket, setSocket] = useState(null);
   const [connected, setConnected] = useState(false);
 
   useEffect(() => {
-    if (!isAuthenticated || !token) {
-      if (socketRef.current) socketRef.current.disconnect();
-      socketRef.current = null;
+    if (!token) return undefined;
+    const client = io(process.env.REACT_APP_API_URL || 'http://localhost:5000', {
+      auth: { token }, autoConnect: false
+    });
+    setSocket(client);
+    client.on('connect', () => setConnected(true));
+    client.on('disconnect', () => setConnected(false));
+    client.on('connect_error', () => setConnected(false));
+    client.connect();
+    return () => {
+      client.disconnect();
       setConnected(false);
-      return undefined;
-    }
-    const socket = io(process.env.REACT_APP_API_URL || 'http://localhost:5000', {
-      auth: { token }, reconnection: true, transports: ['websocket', 'polling']
-    });
-    socketRef.current = socket;
-    socket.on('connect', () => {
-      setConnected(true);
-      if (user?.city) socket.emit('join-city', user.city);
-    });
-    socket.on('disconnect', () => setConnected(false));
-    socket.on('connect_error', () => setConnected(false));
-    return () => socket.disconnect();
-  }, [token, isAuthenticated, user]);
+      setSocket(null);
+    };
+  }, [token]);
 
-  return <SocketContext.Provider value={{ socket: socketRef.current, connected }}>{children}</SocketContext.Provider>;
+  return <SocketContext.Provider value={{ socket, connected }}>{children}</SocketContext.Provider>;
 };
 
 export const useSocket = () => useContext(SocketContext);

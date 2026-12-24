@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import API from '../api/axios';
 import DeptStatsTable from '../components/DeptStatsTable';
 import ComplaintRow from '../components/ComplaintRow';
-import { useRealtime } from '../context/SocketContext';
+import useAssignedComplaints from '../context/useAssignedComplaints';
 import Toast from '../components/Toast';
 import HeatMap from '../components/HeatMap';
 
@@ -28,9 +28,8 @@ const DEPARTMENTS = [
 const HeadDashboard = () => {
   const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
-  const [complaints, setComplaints] = useState([]);
+  const { complaints, loading, toast, setToast, refresh, revision } = useAssignedComplaints();
   const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState('all');
   const [activeView, setActiveView] = useState('overview');
 
@@ -46,7 +45,6 @@ const HeadDashboard = () => {
   const [copied, setCopied] = useState(false);
 
   // Realtime toast and heatmap/filter state
-  const [toast, setToast] = useState('');
   const [heatPoints, setHeatPoints] = useState([]);
   const [heatLoading, setHeatLoading] = useState(false);
   const [category, setCategory] = useState('');
@@ -56,22 +54,6 @@ const HeadDashboard = () => {
     if (!isAuthenticated) { navigate('/'); return; }
     if (user?.role !== 'head') { navigate('/officer-dashboard'); return; }
   }, [isAuthenticated, user, navigate]);
-
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const city = user?.city || OFFICE_CITY_MAP[String(user?.officeCode || '').split('-').slice(0, 3).join('-')] || 'Hunsur';
-      const [complaintsRes, statsRes] = await Promise.all([
-        API.get('/api/complaints/assigned', { params: { status: filterStatus !== 'all' ? filterStatus : undefined } }),
-        API.get(`/api/stats/${encodeURIComponent(city)}`)
-      ]);
-      setComplaints(complaintsRes.data);
-      setStats(statsRes.data);
-    } catch (err) {
-      console.error('Failed to fetch data:', err);
-    }
-    setLoading(false);
-  }, [filterStatus, user]);
 
   const fetchStaff = useCallback(async () => {
     setStaffLoading(true);
@@ -83,10 +65,6 @@ const HeadDashboard = () => {
     }
     setStaffLoading(false);
   }, []);
-
-  useEffect(() => {
-    if (isAuthenticated && user?.role === 'head') fetchData();
-  }, [fetchData, isAuthenticated, user]);
 
   useEffect(() => {
     if (activeView === 'staff' && isAuthenticated) fetchStaff();
@@ -158,6 +136,14 @@ const HeadDashboard = () => {
   const headCity = user?.city || OFFICE_CITY_MAP[String(user?.officeCode || '').split('-').slice(0, 3).join('-')] || 'Hunsur';
 
   useEffect(() => {
+    const controller = new AbortController();
+    API.get('/api/stats/' + encodeURIComponent(headCity), { signal: controller.signal })
+      .then(({ data }) => setStats(data))
+      .catch(() => { if (!controller.signal.aborted) setToast('Unable to load department statistics.'); });
+    return () => controller.abort();
+  }, [headCity, revision, setToast]);
+
+  useEffect(() => {
     if (!isAuthenticated || user?.role !== 'head') return undefined;
     const timer = setTimeout(async () => {
       setHeatLoading(true);
@@ -168,17 +154,9 @@ const HeadDashboard = () => {
       setHeatLoading(false);
     }, 300);
     return () => clearTimeout(timer);
-  }, [headCity, category, status, isAuthenticated, user]);
+  }, [headCity, category, status, isAuthenticated, user, revision]);
 
-  useRealtime('complaint:created', payload => {
-    setComplaints(prev => prev.some(c => c._id === payload._id) ? prev : [payload, ...prev]);
-    setToast(`New complaint: ${payload.title}`);
-    setTimeout(fetchData, 300);
-  });
-  useRealtime('complaint:status', payload => {
-    setComplaints(prev => prev.map(c => c._id === payload._id ? { ...c, status: payload.status, severity: payload.severity || c.severity } : c));
-    setTimeout(fetchData, 300);
-  });
+  const visible = complaints.filter(c => filterStatus === 'all' || c.status === filterStatus);
 
   return (
     <div style={{ minHeight: 'calc(100vh - 64px)', backgroundColor: '#FAFAFA' }}>
@@ -288,11 +266,11 @@ const HeadDashboard = () => {
                   </button>
                 ))}
               </div>
-              {complaints.length === 0 ? (
+              {visible.length === 0 ? (
                 <EmptyState icon="📋" title="No complaints found" subtitle="No complaints match the current filter" />
               ) : (
-                complaints.map(c => (
-                  <ComplaintRow key={c._id} complaint={c} onStatusUpdated={fetchData} />
+                visible.map(c => (
+                  <ComplaintRow key={c._id} complaint={c} onStatusUpdated={refresh} />
                 ))
               )}
             </>

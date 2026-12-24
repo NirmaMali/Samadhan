@@ -53,7 +53,7 @@ const Navbar = () => {
   }, []);
 
   return (
-    <nav style={{
+    <nav className="citizen-nav" style={{
       position: 'sticky',
       top: 0,
       zIndex: 100,
@@ -93,7 +93,7 @@ const Navbar = () => {
         </span>
       </Link>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+      <div className="nav-links" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
         <NavLink to="/" label={t('nav.home')} />
         <NavLink to="/stats" label={t('nav.stats')} />
         {isAuthenticated ? (
@@ -141,9 +141,9 @@ const Navbar = () => {
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-        <div style={{ position: 'relative', display: 'inline-block' }}>
-          <span style={{ fontSize: '12px', color: connected ? '#059669' : '#9CA3AF', fontWeight: 700, fontFamily: "'DM Sans', sans-serif" }}>● {t('nav.live')}</span>
-        </div>
+        {isAuthenticated && <div className="live-state">
+          <span style={{ fontSize: '12px', color: connected ? '#059669' : '#9CA3AF', fontWeight: 700, fontFamily: "'DM Sans', sans-serif" }}>● {t(connected ? 'nav.live' : 'nav.reconnecting')}</span>
+        </div>}
 
         <LanguageSwitcher />
       </div>
@@ -167,7 +167,7 @@ const Navbar = () => {
             fontFamily: "'DM Sans', sans-serif",
             color: '#333'
           }}>
-            Install Samadhan
+            {t('nav.install')}
           </p>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
             <button
@@ -185,7 +185,7 @@ const Navbar = () => {
                 transition: 'background-color 0.2s ease'
               }}
             >
-              {t('navbar.install')}
+              {t('nav.install')}
             </button>
             <button
               onClick={() => setInstallPromptEvent(null)}
@@ -204,7 +204,7 @@ const Navbar = () => {
               onMouseEnter={(e) => { e.target.style.borderColor = '#DC2626'; e.target.style.color = '#DC2626'; }}
               onMouseLeave={(e) => { e.target.style.borderColor = '#E5E7EB'; e.target.style.color = '#6B7280'; }}
             >
-              Dismiss
+              {t('nav.dismiss')}
             </button>
           </div>
         </div>

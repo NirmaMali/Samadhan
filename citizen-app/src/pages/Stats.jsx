@@ -62,9 +62,10 @@ const Stats = () => {
     if (inputCity.trim()) setCity(inputCity.trim());
   };
 
-  useRealtime('complaint:created', () => {
+  useRealtime('feed:changed', payload => {
+    if (payload.city !== city) return;
     setHeatVersion(v => v + 1);
-    setTimeout(fetchStats, 300);
+    if (payload.event !== 'complaint:upvoted') fetchStats();
   });
 
   return (

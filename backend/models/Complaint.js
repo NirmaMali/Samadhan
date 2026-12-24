@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { CATEGORY_MAP } = require('../utils/routing');
 
 const complaintSchema = new mongoose.Schema({
   title: {
@@ -13,7 +14,7 @@ const complaintSchema = new mongoose.Schema({
   },
   category: {
     type: String,
-    enum: ['water', 'roads', 'electricity', 'sanitation', 'parks', 'other'],
+    enum: Object.keys(CATEGORY_MAP),
     required: true
   },
   state: {
@@ -72,10 +73,20 @@ const complaintSchema = new mongoose.Schema({
   },
   aiMeta: {
     source: { type: String, enum: ['gemini', 'keyword', 'manual'] },
+    suggestedCategory: { type: String, enum: Object.keys(CATEGORY_MAP) },
     confidence: { type: Number },
     imageLabel: { type: String, trim: true, maxlength: 80 },
+    imageCategory: { type: String, enum: Object.keys(CATEGORY_MAP) },
+    imageConfidence: Number,
+    isCivicIssue: Boolean,
     imageMatch: { type: Boolean }
+  },
+  embedding: {
+    type: new mongoose.Schema({ model: String, vector: [Number] }, { _id: false }),
+    select: false
   }
 }, { timestamps: true });
+
+complaintSchema.index({ city: 1, isPublic: 1, status: 1, createdAt: -1 });
 
 module.exports = mongoose.model('Complaint', complaintSchema);

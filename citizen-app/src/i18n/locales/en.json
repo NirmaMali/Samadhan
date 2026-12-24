@@ -6,7 +6,9 @@
     "login": "Login",
     "logout": "Logout",
     "live": "Live",
-    "install": "Install app"
+    "install": "Install app",
+    "dismiss": "Dismiss",
+    "reconnecting": "Connecting"
   },
   "tabs": {
     "file": "File Complaint",
@@ -22,7 +24,7 @@
     "statistics": "View Statistics",
     "how": "How It Works",
     "step1Title": "Report",
-    "step1Desc": "File a complaint with location, category, and photos. Auto-detect your location or enter manually.",
+    "step1Desc": "Speak or type the issue and add a location. We’ll suggest the department and check for similar reports.",
     "step2Title": "Track",
     "step2Desc": "Monitor your complaint status in real-time. See which department is handling it.",
     "step3Title": "Resolved",
@@ -74,7 +76,12 @@
     "geolocationDenied": "Location access denied. Please fill in manually",
     "geocodeFailed": "Could not reverse-geocode location. Please fill in manually",
     "imageTooLarge": "Image must be less than 5MB",
-    "failed": "Failed to submit complaint."
+    "failed": "Failed to submit complaint.",
+    "invalidImage": "Choose a JPEG, PNG or WebP photo.",
+    "removeLocation": "Remove coordinates",
+    "checking": "Checking your report…",
+    "rateLimit": "Please wait a minute before trying again.",
+    "aiNotice": "Text and photos may be sent to Gemini for review as you type or upload. Avoid personal details."
   },
   "category": {
     "water": "Water Supply",
@@ -123,7 +130,8 @@
     "allCategories": "All categories",
     "allStatuses": "All statuses",
     "markers": "Markers",
-    "severity": "Severity"
+    "severity": "Severity",
+    "average": "Average resolution in {{days}} days"
   },
   "login": {
     "title": "Citizen Login",
@@ -145,7 +153,10 @@
     "invalidOtp": "Enter the 6-digit OTP",
     "aadhaarInvalid": "Aadhaar must be exactly 12 digits",
     "loginFailed": "Login failed",
-    "invalidOtpResponse": "Invalid OTP"
+    "invalidOtpResponse": "Invalid OTP",
+    "demo": "Test OTP",
+    "expires": "Expires in {{time}}",
+    "simulated": "Demo only. No UIDAI verification."
   },
   "voice": {
     "unsupported": "Voice input not supported in this browser",
@@ -163,5 +174,44 @@
     "location": "Geolocation is not supported by your browser",
     "locationDenied": "Location access denied. Please fill in manually",
     "failed": "Failed to submit complaint."
+  },
+  "severity": {
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "critical": "Critical"
+  },
+  "routing": {
+    "department": "Department",
+    "hint": "Describe the issue to choose a department automatically.",
+    "checking": "Finding the right department…",
+    "failed": "We’ll assign the department on submission.",
+    "keyword": "Selected from keywords in your report.",
+    "gemini": "Suggested by Gemini",
+    "manual": "Using your selection",
+    "change": "Change department",
+    "auto": "Automatic"
+  },
+  "photo": {
+    "checking": "Checking photo…",
+    "unavailable": "Photo check unavailable. You can still submit.",
+    "unclear": "No clear civic issue detected. Check your photo.",
+    "shows": "Photo suggests {{label}} · {{category}}",
+    "match": "The photo matches the department.",
+    "mismatch": "The photo suggests a different department.",
+    "switch": "Use {{category}}"
+  },
+  "duplicates": {
+    "checking": "Looking for similar reports…",
+    "unavailable": "Couldn’t check for similar reports. You can still submit.",
+    "title": "Has someone reported this issue?",
+    "help": "Upvote the same issue to support it without filing another complaint.",
+    "city": "Same city · {{city}}",
+    "distance": "{{meters}} m away",
+    "upvote": "Upvote this instead",
+    "already": "Already upvoted",
+    "separate": "File a separate complaint",
+    "failed": "Couldn’t upvote. This issue may have been resolved.",
+    "done": "Upvoted. No new complaint was filed."
   }
 }

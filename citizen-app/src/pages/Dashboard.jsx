@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import API from '../api/axios';
@@ -10,14 +10,14 @@ import Toast from '../components/Toast';
 import { useTranslation } from 'react-i18next';
 
 const Dashboard = () => {
-  const { t } = useTranslation();
-  const { user, isAuthenticated } = useAuth();
+  const { t, i18n } = useTranslation();
+  const { user, isAuthenticated, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('file');
   const [myComplaints, setMyComplaints] = useState([]);
   const [publicComplaints, setPublicComplaints] = useState([]);
-  const [loadingMy, setLoadingMy] = useState(false);
-  const [loadingPublic, setLoadingPublic] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [revision, setRevision] = useState(0);
   const [toast, setToast] = useState('');
 
   // Public feed filters
@@ -26,62 +26,57 @@ const Dashboard = () => {
   const [filterStatus, setFilterStatus] = useState('');
 
   useEffect(() => {
-    if (!isAuthenticated) navigate('/login');
-  }, [isAuthenticated, navigate]);
+    if (!authLoading && !isAuthenticated) navigate('/login');
+  }, [authLoading, isAuthenticated, navigate]);
 
-  const fetchMyComplaints = useCallback(async () => {
-    setLoadingMy(true);
-    try {
-      const { data } = await API.get('/api/complaints/my');
-      setMyComplaints(data);
-    } catch (err) {
-      console.error('Failed to fetch complaints:', err);
-    }
-    setLoadingMy(false);
-  }, []);
-
-  const fetchPublicComplaints = useCallback(async () => {
-    setLoadingPublic(true);
-    try {
-      const params = { sort: sortBy === 'upvotes' ? 'upvotes' : undefined };
-      if (filterCategory) params.category = filterCategory;
-      if (filterStatus) params.status = filterStatus;
-      const { data } = await API.get('/api/complaints/public', { params });
-      setPublicComplaints(data);
-    } catch (err) {
-      console.error('Failed to fetch public complaints:', err);
-    }
-    setLoadingPublic(false);
-  }, [sortBy, filterCategory, filterStatus]);
+  const changeTab = tab => {
+    if (tab === activeTab) return;
+    setLoading(tab !== 'file');
+    setActiveTab(tab);
+  };
 
   useEffect(() => {
-    if (activeTab === 'my') fetchMyComplaints();
-    if (activeTab === 'public') fetchPublicComplaints();
-  }, [activeTab, fetchMyComplaints, fetchPublicComplaints]);
+    if (activeTab === 'file' || !isAuthenticated) return undefined;
+    const controller = new AbortController();
+    const mine = activeTab === 'my';
+    const params = mine ? {} : {
+      sort: sortBy === 'upvotes' ? 'upvotes' : undefined,
+      category: filterCategory || undefined, status: filterStatus || undefined
+    };
+    API.get('/api/complaints/' + activeTab, { params, signal: controller.signal })
+      .then(({ data }) => {
+        if (!controller.signal.aborted) (mine ? setMyComplaints : setPublicComplaints)(data);
+      })
+      .catch(err => {
+        if (!controller.signal.aborted) console.error('Failed to load complaints', err);
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [activeTab, isAuthenticated, sortBy, filterCategory, filterStatus, revision]);
 
-  const handleUpvote = async (complaintId) => {
+  const refresh = () => setRevision(value => value + 1);
+  const handleUpvote = async id => {
     try {
-      await API.post(`/api/complaints/${complaintId}/upvote`);
-      fetchPublicComplaints();
-    } catch (err) {
-      console.error('Upvote error:', err);
+      await API.post('/api/complaints/' + id + '/upvote');
+      refresh();
+    } catch {
+      setToast(t('duplicates.failed'));
     }
   };
 
-  // Realtime updates
+  useRealtime('connect', refresh);
+  useRealtime('feed:changed', () => { if (activeTab === 'public') refresh(); });
+  useRealtime('complaint:created', () => { if (activeTab === 'my') refresh(); });
+  useRealtime('complaint:upvoted', () => { if (activeTab === 'my') refresh(); });
   useRealtime('complaint:status', payload => {
-    setMyComplaints(prev => prev.map(c => c._id === payload._id ? { ...c, status: payload.status, severity: payload.severity || c.severity, updatedAt: payload.updatedAt } : c));
-    setPublicComplaints(prev => prev.map(c => c._id === payload._id ? { ...c, status: payload.status, severity: payload.severity || c.severity, updatedAt: payload.updatedAt } : c));
-    setToast(`${t('toasts.status')}: ${payload.title || ''} — ${t(`status.${payload.status || 'open'}`)}`);
+    if (activeTab === 'my') {
+      setMyComplaints(prev => prev.map(c => c._id === payload._id ? { ...c, ...payload } : c));
+      refresh();
+    }
+    setToast([t('toasts.status'), payload.title, t('status.' + payload.status)].join(' · '));
   });
 
-  useRealtime('complaint:upvoted', payload => {
-    setPublicComplaints(prev => prev.map(c => c._id === payload._id ? { ...c, upvoteCount: payload.upvoteCount } : c));
-  });
-
-  useRealtime('complaint:created', payload => {
-    setPublicComplaints(prev => prev.some(c => c._id === payload._id) ? prev : [payload, ...prev]);
-  });
+  if (authLoading || !isAuthenticated) return null;
 
   const tabs = [
     { key: 'file', label: `📝 ${t('tabs.file')}` },
@@ -120,10 +115,10 @@ const Dashboard = () => {
           {tabs.map(t => (
             <button
               key={t.key}
-              onClick={() => setActiveTab(t.key)}
+              onClick={() => changeTab(t.key)}
               style={{
                 flex: 1,
-                padding: '12px 16px',
+                padding: '12px 6px', minWidth: 0, overflowWrap: 'anywhere',
                 borderRadius: '12px',
                 border: 'none',
                 backgroundColor: activeTab === t.key ? '#FFFFFF' : 'transparent',
@@ -146,7 +141,7 @@ const Dashboard = () => {
           <div style={{
             backgroundColor: '#FFFFFF',
             borderRadius: '16px',
-            padding: '28px',
+            padding: 'clamp(16px, 4vw, 28px)',
             border: '1px solid #F0F0F0'
           }}>
             <h2 style={{
@@ -158,13 +153,22 @@ const Dashboard = () => {
             }}>
               {t('dashboard.fileComplaint')}
             </h2>
-            <ComplaintForm onSuccess={() => { setActiveTab('my'); fetchMyComplaints(); }} />
+            <ComplaintForm
+              onSuccess={code => { setToast(t('form.success') + ' ' + code); changeTab('my'); }}
+              onUpvoted={() => {
+                setFilterCategory('');
+                setFilterStatus('');
+                setSortBy('upvotes');
+                setToast(t('duplicates.done'));
+                changeTab('public');
+              }}
+            />
           </div>
         )}
 
         {activeTab === 'my' && (
           <div>
-            {loadingMy ? (
+            {loading ? (
               <div style={{ textAlign: 'center', padding: '40px', color: '#9CA3AF' }}>{t('common.loading')}...</div>
             ) : myComplaints.length === 0 ? (
               <div style={{
@@ -208,10 +212,11 @@ const Dashboard = () => {
                       padding: '2px 8px', borderRadius: '6px',
                       backgroundColor: '#FFF7ED', color: '#FF6B1A',
                       fontWeight: 600, fontSize: '12px', textTransform: 'capitalize'
-                    }}>{c.category}</span>
+                    }}>{t('category.' + c.category)}</span>
+                    {c.severity && <span>{t('stats.severity')} · {t('severity.' + c.severity)}</span>}
                     <span>📍 {c.assignedOfficeCode}</span>
-                    <span>🕒 {new Date(c.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-                    <span>▲ {c.upvotes?.length || 0} upvotes</span>
+                    <span>🕒 {new Date(c.createdAt).toLocaleDateString(i18n.language + '-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                    <span>▲ {c.upvotes?.length || 0} {t('dashboard.upvotes')}</span>
                   </div>
                 </div>
               ))
@@ -290,7 +295,7 @@ const Dashboard = () => {
               </select>
             </div>
 
-            {loadingPublic ? (
+            {loading ? (
               <div style={{ textAlign: 'center', padding: '40px', color: '#9CA3AF' }}>{t('common.loading')}...</div>
             ) : publicComplaints.length === 0 ? (
               <div style={{

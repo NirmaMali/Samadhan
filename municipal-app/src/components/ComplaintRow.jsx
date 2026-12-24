@@ -13,7 +13,7 @@ const CATEGORY_ICONS = {
 
 const ComplaintRow = ({ complaint, onStatusUpdated }) => {
   const [loading, setLoading] = useState(false);
-  const [currentStatus, setCurrentStatus] = useState(complaint.status);
+  const currentStatus = complaint.status;
   const [showDetails, setShowDetails] = useState(false);
 
   const handleStatusChange = async (newStatus) => {
@@ -21,7 +21,6 @@ const ComplaintRow = ({ complaint, onStatusUpdated }) => {
     setLoading(true);
     try {
       await API.put(`/api/complaints/${complaint._id}/status`, { status: newStatus });
-      setCurrentStatus(newStatus);
       if (onStatusUpdated) onStatusUpdated();
     } catch (err) {
       console.error('Failed to update status:', err);
@@ -78,6 +77,12 @@ const ComplaintRow = ({ complaint, onStatusUpdated }) => {
               }}>
                 {complaint.category}
               </span>
+              {complaint.severity && (
+                <strong style={{ fontSize: '12px', textTransform: 'capitalize',
+                  color: ['critical', 'high'].includes(complaint.severity) ? '#b91c1c' : '#475569' }}>
+                  {complaint.severity} severity
+                </strong>
+              )}
               <span style={{ fontSize: '12px', color: '#9CA3AF', fontFamily: "'DM Sans', sans-serif" }}>
                 📍 {complaint.city}, {complaint.district}
               </span>
@@ -149,10 +154,12 @@ const ComplaintRow = ({ complaint, onStatusUpdated }) => {
               )}
             </div>
 
-            {complaint.severity && (
-              <span style={{ padding: '2px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 700, textTransform: 'capitalize', backgroundColor: complaint.severity === 'critical' ? '#FEE2E2' : complaint.severity === 'high' ? '#FFEDD5' : '#F3F4F6', color: complaint.severity === 'critical' ? '#DC2626' : complaint.severity === 'high' ? '#C2410C' : '#6B7280', fontFamily: "'DM Sans', sans-serif" }}>
-                {complaint.severity}
-              </span>
+            {complaint.aiMeta?.imageLabel && (
+              <p style={{ marginTop: '10px', color: complaint.aiMeta.imageMatch ? '#047857' : '#9a3412', fontSize: '13px' }}>
+                Photo check · {complaint.aiMeta.imageLabel} · {complaint.aiMeta.isCivicIssue === false
+                  ? 'No clear civic issue detected'
+                  : complaint.aiMeta.imageMatch ? 'Matches department' : 'Review department assignment'}
+              </p>
             )}
           </div>
         </div>

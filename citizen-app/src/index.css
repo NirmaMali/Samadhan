@@ -47,3 +47,24 @@ input, textarea, select {
 ::-webkit-scrollbar-thumb:hover {
   background: #9CA3AF;
 }
+
+@media (max-width: 860px) {
+  .citizen-nav {
+    height: auto !important;
+    min-height: 64px;
+    padding: 10px 12px !important;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .citizen-nav .nav-links {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .citizen-nav .nav-links > * { padding: 6px 8px !important; }
+}
+@media (max-width: 450px) {
+  .citizen-nav .live-state { display: none; }
+  .citizen-nav > a span { font-size: 18px !important; }
+}

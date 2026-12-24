@@ -8,7 +8,6 @@ require('dotenv').config();
 const authRoutes = require('./routes/auth');
 const complaintRoutes = require('./routes/complaints');
 const statsRoutes = require('./routes/stats');
-const staffRoutes = require('./routes/staff');
 const aiRoutes = require('./routes/ai');
 const http = require('http');
 const realtime = require('./utils/realtime');
@@ -25,7 +24,11 @@ if (!fs.existsSync(uploadsDir)) {
 
 // Middleware
 app.use(cors({
-  origin: (process.env.CLIENT_ORIGINS || 'http://localhost:3000,http://localhost:3001').split(',').map(v => v.trim()),
+  origin: (origin, callback) => {
+    const configured = (process.env.CLIENT_ORIGINS || 'http://localhost:3000,http://localhost:3001').split(',').map(v => v.trim());
+    if (!origin || configured.includes(origin) || /^http:\/\/localhost:\d+$/.test(origin)) return callback(null, true);
+    return callback(new Error('Origin not allowed'));
+  },
   credentials: true
 }));
 app.use(express.json());
@@ -36,7 +39,6 @@ app.use('/uploads', express.static(uploadsDir));
 app.use('/api/auth', authRoutes);
 app.use('/api/complaints', complaintRoutes);
 app.use('/api/stats', statsRoutes);
-app.use('/api/staff', staffRoutes);
 app.use('/api/ai', aiRoutes);
 
 // Health check

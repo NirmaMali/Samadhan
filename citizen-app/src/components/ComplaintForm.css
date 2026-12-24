@@ -1,0 +1,77 @@
+.complaint-form fieldset {
+  border: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  color: #374151;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.complaint-form label, .complaint-form summary { font-weight: 600; }
+.complaint-form :is(input, select, textarea) {
+  display: block;
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1px solid #d1d5db;
+  margin-top: 6px;
+  color: #1a1a1a;
+  font: inherit;
+  font-weight: 400;
+  background: #fafafa;
+  resize: vertical;
+}
+.complaint-form :focus-visible { outline: 2px solid #e85d10; outline-offset: 2px; }
+.complaint-form small { display: block; font-size: 12px; line-height: 1.6; color: #576274; margin-top: 4px; }
+.complaint-form [role="alert"] { color: #b91c1c; }
+.complaint-form button, .complaint-form summary {
+  color: #ae4308;
+  cursor: pointer;
+  font-size: 13px;
+}
+.complaint-form button {
+  background: #fff;
+  border: 1px solid #e3d6d0;
+  padding: 7px 12px;
+  border-radius: 9px;
+  font-weight: 600;
+}
+.complaint-form button:hover, .complaint-form button[aria-pressed="true"] {
+  background: #fff3e4;
+  border-color: #ff6b1a;
+}
+.complaint-form button:disabled { opacity: .6; cursor: default; }
+.complaint-form .field-heading, .complaint-form .category-options, .complaint-form .photo-check {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.complaint-form .field-heading { justify-content: space-between; }
+.complaint-form .voice-input { text-align: right; max-width: 100%; }
+.complaint-form .form-panel {
+  border-radius: 12px;
+  padding: 16px;
+  background: #f7f9fc;
+  border: 1px solid #e2e8f0;
+}
+.complaint-form .route-name { margin-top: 4px; font-size: 17px; font-weight: 700; color: #1a1a1a; }
+.complaint-form .route-name span { color: #576274; font-size: 13px; font-weight: 500; }
+.complaint-form :is(details, .category-options, .location-fields, .photo-check) { margin-top: 10px; }
+.complaint-form .location-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.complaint-form .photo-check img { max-width: 125px; max-height: 110px; border-radius: 8px; }
+.complaint-form .photo-check div { flex: 1 1 200px; }
+.complaint-form .similar-reports { background: #fff8ee; border-color: #fed7aa; }
+.complaint-form article { padding-top: 12px; margin-top: 12px; border-top: 1px solid #fed7aa; }
+.complaint-form :is(article, .photo-check) button { margin-top: 8px; }
+.complaint-form button.submit-report { width: 100%; color: white; background: #c64c09; font-size: 16px; padding: 14px; border: 0; }
+.complaint-form button.submit-report:hover { background: #ae4308; }
+.complaint-form fieldset > div:empty { display: none; }
+
+@media (max-width: 560px) {
+  .complaint-form .location-fields { grid-template-columns: 1fr; }
+  .complaint-form :is(input, textarea, select) { font-size: 16px; }
+}

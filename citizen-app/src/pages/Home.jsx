@@ -96,7 +96,7 @@ const Home = () => {
               transition: 'all 0.2s ease',
               letterSpacing: '0.5px'
             }}>
-              {t('home.hero.reportIssueButton')}
+              {t('home.report')}
             </Link>
             <Link to="/stats" style={{
               padding: '14px 32px',
@@ -221,7 +221,7 @@ const Home = () => {
               textDecoration: 'none',
               fontFamily: "'DM Sans', sans-serif"
             }}>
-              {t('home.report')} →
+              {t('home.viewAll')} →
             </Link>
           </div>
 

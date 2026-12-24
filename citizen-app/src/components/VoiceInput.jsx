@@ -1,50 +1,74 @@
 import React, { useEffect, useRef, useState } from 'react';
-import i18n from '../i18n';
+import { useTranslation } from 'react-i18next';
 
-const VoiceInput = ({ onText }) => {
+const VoiceInput = ({ onText, field, disabled }) => {
+  const { t, i18n } = useTranslation();
   const [state, setState] = useState('idle');
-  const recognitionRef = useRef(null);
+  const [interim, setInterim] = useState('');
+  const active = useRef(null);
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   useEffect(() => {
-    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!Recognition) return undefined;
-    const recognition = new Recognition();
-    recognition.interimResults = true;
-    recognition.continuous = false;
-    recognition.lang = i18n.language === 'hi' ? 'hi-IN' : i18n.language === 'kn' ? 'kn-IN' : 'en-IN';
-    recognition.onresult = event => {
-      let finalText = '';
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        if (event.results[i].isFinal) finalText += event.results[i][0].transcript;
-      }
-      if (finalText) onText(finalText);
+    setState('idle');
+    setInterim('');
+    return () => {
+      const session = active.current;
+      active.current = null;
+      session?.abort();
     };
-    recognition.onend = () => setState('idle');
-    recognition.onerror = () => setState('error');
-    recognitionRef.current = recognition;
-    return () => { try { recognition.stop(); } catch (_) {} };
-  }, [onText]);
+  }, [i18n.language, disabled]);
+
+  if (!Recognition) return <small>{t('voice.unsupported')}</small>;
 
   const toggle = () => {
-    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!Recognition) return;
-    if (state === 'listening') {
-      try { recognitionRef.current?.stop(); } catch (_) {}
-      setState('idle');
+    if (active.current) {
+      active.current.stop();
       return;
     }
     try {
-      recognitionRef.current.lang = i18n.language === 'hi' ? 'hi-IN' : i18n.language === 'kn' ? 'kn-IN' : 'en-IN';
-      recognitionRef.current.start();
+      const session = new Recognition();
+      active.current = session;
+      session.lang = i18n.language + '-IN';
+      session.interimResults = true;
+      session.continuous = false;
+      session.onresult = event => {
+        if (active.current !== session) return;
+        const results = Array.from(event.results).slice(event.resultIndex);
+        const final = results.filter(r => r.isFinal).map(r => r[0].transcript).join(' ').trim();
+        if (final) onText(final);
+        setInterim(results.filter(r => !r.isFinal).map(r => r[0].transcript).join(' '));
+      };
+      session.onerror = () => {
+        if (active.current !== session) return;
+        active.current = null;
+        setInterim('');
+        setState('error');
+      };
+      session.onend = () => {
+        if (active.current !== session) return;
+        active.current = null;
+        setInterim('');
+        setState('idle');
+      };
+      session.start();
       setState('listening');
-    } catch (_) { setState('error'); }
+    } catch {
+      active.current = null;
+      setState('error');
+    }
   };
 
-  if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) return null;
+  const listening = state === 'listening';
+  const label = t(listening ? 'voice.stop' : 'voice.start');
   return (
-    <button type="button" onClick={toggle} title={state === 'error' ? 'Voice input permission denied or unavailable' : state === 'listening' ? 'Stop voice input' : 'Start voice input'} aria-label="Voice input" style={{ width: '36px', height: '36px', borderRadius: '50%', border: '1.5px solid #E5E7EB', background: state === 'listening' ? '#FFF7ED' : '#FFFFFF', cursor: 'pointer', color: '#FF6B1A', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-      <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: state === 'error' ? '#DC2626' : '#FF6B1A', animation: state === 'listening' ? 'voicePulse 1s infinite' : 'none' }}>🎤</span>
-    </button>
+    <div className="voice-input">
+      <button type="button" disabled={disabled} onClick={toggle} aria-pressed={listening}
+        aria-label={label + ' · ' + field}>
+        <span aria-hidden="true">{listening ? '◼' : '🎙'}</span> {label}
+      </button>
+      {state === 'error' && <small role="alert">{t('voice.error')}</small>}
+      {interim && <small role="status">{interim}</small>}
+    </div>
   );
 };
 

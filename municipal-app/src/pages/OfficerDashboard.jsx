@@ -1,44 +1,21 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import API from '../api/axios';
 import ComplaintRow from '../components/ComplaintRow';
-import { useRealtime } from '../context/SocketContext';
+import useAssignedComplaints from '../context/useAssignedComplaints';
 import Toast from '../components/Toast';
 
 const OfficerDashboard = () => {
   const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
-  const [complaints, setComplaints] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { complaints, loading, toast, setToast, refresh } = useAssignedComplaints();
   const [filterStatus, setFilterStatus] = useState('all');
   const [sortPriority, setSortPriority] = useState(false);
-  const [toast, setToast] = useState('');
 
   useEffect(() => {
     if (!isAuthenticated) { navigate('/'); return; }
     if (user?.role !== 'officer') { navigate('/head-dashboard'); return; }
   }, [isAuthenticated, user, navigate]);
-
-  const fetchComplaints = useCallback(async () => {
-    setLoading(true);
-    try {
-      const { data } = await API.get('/api/complaints/assigned', {
-        params: { 
-          status: filterStatus !== 'all' ? filterStatus : undefined,
-          priority: sortPriority ? 'high' : undefined
-        }
-      });
-      setComplaints(data);
-    } catch (err) {
-      console.error('Failed to fetch complaints:', err);
-    }
-    setLoading(false);
-  }, [filterStatus, sortPriority]);
-
-  useEffect(() => {
-    if (isAuthenticated && user?.role === 'officer') fetchComplaints();
-  }, [fetchComplaints, isAuthenticated, user]);
 
   const allComplaints = sortPriority
     ? [...complaints].sort((a, b) => {
@@ -61,13 +38,7 @@ const OfficerDashboard = () => {
   const statusLabels = { all: 'All', open: 'Open', 'in-progress': 'In Progress', resolved: 'Resolved', closed: 'Closed' };
   const statusColors = { all: '#1A1A1A', open: '#DC2626', 'in-progress': '#D97706', resolved: '#059669', closed: '#6B7280' };
 
-  useRealtime('complaint:created', payload => {
-    setComplaints(prev => prev.some(c => c._id === payload._id) ? prev : [payload, ...prev]);
-    setToast(`New complaint: ${payload.title}`);
-  });
-  useRealtime('complaint:status', payload => {
-    setComplaints(prev => prev.map(c => c._id === payload._id ? { ...c, status: payload.status, severity: payload.severity || c.severity } : c));
-  });
+  const visible = allComplaints.filter(c => filterStatus === 'all' || c.status === filterStatus);
 
   return (
     <div style={{ minHeight: 'calc(100vh - 64px)', backgroundColor: '#FAFAFA' }}>
@@ -201,7 +172,7 @@ const OfficerDashboard = () => {
         {/* Complaints */}
         {loading ? (
           <div style={{ textAlign: 'center', padding: '60px', color: '#9CA3AF' }}>Loading complaints...</div>
-        ) : complaints.length === 0 ? (
+        ) : visible.length === 0 ? (
           <div style={{
             textAlign: 'center',
             padding: '60px 24px',
@@ -218,8 +189,8 @@ const OfficerDashboard = () => {
             </p>
           </div>
         ) : (
-          allComplaints.map(c => (
-            <ComplaintRow key={c._id} complaint={c} onStatusUpdated={fetchComplaints} />
+          visible.map(c => (
+            <ComplaintRow key={c._id} complaint={c} onStatusUpdated={refresh} />
           ))
         )}
 

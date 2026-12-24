@@ -1,46 +1,30 @@
 const express = require('express');
-const multer = require('multer');
-const rateLimit = require('express-rate-limit').rateLimit;
+const { rateLimit } = require('express-rate-limit');
 const { authMiddleware, citizenOnly } = require('../middleware/authMiddleware');
+const photo = require('../middleware/photo');
 const { classifyText, analyzeImage } = require('../services/aiService');
+const { CATEGORY_MAP, officeCode } = require('../utils/routing');
 
 const router = express.Router();
-const limiter = rateLimit({
-  windowMs: 60 * 1000,
-  limit: 15,
-  standardHeaders: true,
-  legacyHeaders: false
-});
+router.use(authMiddleware, citizenOnly, rateLimit({
+  windowMs: 60000, limit: 30, keyGenerator: req => req.user.id,
+  standardHeaders: true, legacyHeaders: false
+}));
 
-const imageUpload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => {
-    if (['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)) cb(null, true);
-    else cb(new Error('Only JPEG, PNG, and WebP images are allowed.'));
+router.post('/classify', async (req, res) => {
+  const { title, description, city } = req.body;
+  if (typeof description !== 'string' || !description.trim()) {
+    return res.status(400).json({ message: 'Description is required.' });
   }
+  const result = await classifyText({ title, description });
+  res.json({ ...result, department: CATEGORY_MAP[result.category], assignedOfficeCode: officeCode(city, result.category) });
 });
 
-router.post('/classify', limiter, authMiddleware, citizenOnly, async (req, res) => {
-  try {
-    const result = await classifyText({
-      title: String(req.body.title || '').slice(0, 300),
-      description: String(req.body.description || '').slice(0, 1500)
-    });
-    return res.json(result);
-  } catch (_) {
-    const fallback = require('../services/aiService').keywordFallback(
-      `${req.body.title || ''} ${req.body.description || ''}`
-    );
-    return res.json(fallback);
-  }
-});
-
-router.post('/analyze-image', limiter, authMiddleware, citizenOnly, imageUpload.single('image'), async (req, res) => {
-  if (!req.file) return res.status(400).json({ error: 'Image is required.', fallback: true });
+router.post('/analyze-image', photo, async (req, res) => {
+  if (!req.file) return res.status(400).json({ message: 'Image is required.' });
   const result = await analyzeImage(req.file.buffer, req.file.mimetype);
-  if (!result) return res.status(503).json({ error: 'AI image analysis unavailable.', fallback: true });
-  return res.json(result);
+  if (!result) return res.status(503).json({ message: 'Photo check unavailable.' });
+  res.json(result);
 });
 
 module.exports = router;

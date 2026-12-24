@@ -58,7 +58,7 @@ const Login = () => {
       setExpiry(Date.now() + 5 * 60 * 1000);
       setTimeLeft(300);
     } catch (err) {
-      setError(err.response?.data?.message || t('login.otpFailed'));
+      setError(t('login.otpFailed'));
     }
     setLoading(false);
   };
@@ -75,7 +75,7 @@ const Login = () => {
       login(data.token, data.citizen);
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.message || 'Invalid OTP');
+      setError(t('login.invalidOtpResponse'));
     }
     setLoading(false);
   };
@@ -93,7 +93,7 @@ const Login = () => {
       login(data.token, data.citizen);
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.message || 'Login failed');
+      setError(t('login.loginFailed'));
     }
     setLoading(false);
   };
@@ -252,7 +252,7 @@ const Login = () => {
                   textAlign: 'center'
                 }}>
                   <div style={{ fontSize: '11px', fontWeight: 600, color: '#D97706', marginBottom: '6px', letterSpacing: '1px', textTransform: 'uppercase' }}>
-                    ⚠️ Testing Mode — OTP shown here
+                    ⚠️ {t('login.demo')}
                   </div>
                   <div style={{
                     fontFamily: "'Rajdhani', sans-serif",
@@ -264,7 +264,7 @@ const Login = () => {
                     {sentOtp}
                   </div>
                   <div style={{ fontSize: '13px', color: '#D97706', marginTop: '4px', fontWeight: 600 }}>
-                    Expires in {formatTime(timeLeft)}
+                    {t('login.expires', { time: formatTime(timeLeft) })}
                   </div>
                 </div>
 
@@ -340,7 +340,7 @@ const Login = () => {
               color: '#D97706',
               marginBottom: '16px'
             }}>
-              ℹ️ Simulated verification — no real UIDAI API connected
+              ℹ️ {t('login.simulated')}
             </div>
             <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '6px' }}>
               {t('login.aadhaarLabel')}

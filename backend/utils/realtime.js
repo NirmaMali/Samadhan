@@ -7,7 +7,11 @@ function init(server) {
   const origins = (process.env.CLIENT_ORIGINS || 'http://localhost:3000,http://localhost:3001')
     .split(',').map(origin => origin.trim());
 
-  io = new Server(server, { cors: { origin: origins, credentials: true } });
+  io = new Server(server, { cors: { origin: (origin, callback) => {
+      const configured = origins;
+      if (!origin || configured.includes(origin) || /^http:\/\/localhost:\d+$/.test(origin)) return callback(null, true);
+      return callback(new Error('Origin not allowed'));
+    }, credentials: true } });
 
   io.use((socket, next) => {
     try {
@@ -25,16 +29,11 @@ function init(server) {
     const user = socket.data.user;
     if (!user) return;
 
-    if (user.type === 'citizen') socket.join(`citizen:${String(user.id)}`);
+    if (user.type === 'citizen') socket.join([`citizen:${user.id}`, 'citizen-feed']);
     if (user.type === 'staff' && user.officeCode) {
       if (user.role === 'head') socket.join(`city:${String(user.officeCode).split('-').slice(0, 3).join('-')}`);
       else socket.join(`office:${String(user.officeCode)}`);
     }
-
-    socket.on('join-city', city => {
-      const clean = String(city || '').trim().replace(/[^a-zA-Z0-9 _-]/g, '').toLowerCase().slice(0, 80);
-      if (clean) socket.join(`public:${clean}`);
-    });
   });
 
   return io;
@@ -45,7 +44,6 @@ function emitComplaint(event, complaint) {
   const assigned = complaint.assignedOfficeCode ? String(complaint.assignedOfficeCode) : '';
   const cityBase = assigned.split('-').slice(0, 3).join('-');
   const citizenId = complaint.citizenId ? String(complaint.citizenId) : '';
-  const city = String(complaint.city || '').trim().replace(/[^a-zA-Z0-9 _-]/g, '').toLowerCase();
   const payload = {
     _id: String(complaint._id || ''),
     title: String(complaint.title || '').slice(0, 300),
@@ -61,7 +59,9 @@ function emitComplaint(event, complaint) {
   if (assigned) io.to(`office:${assigned}`).emit(event, payload);
   if (cityBase) io.to(`city:${cityBase}`).emit(event, payload);
   if (citizenId) io.to(`citizen:${citizenId}`).emit(event, payload);
-  if (city) io.to(`public:${city}`).emit(event, payload);
+  if (complaint.isPublic) {
+    io.to('citizen-feed').emit('feed:changed', { _id: payload._id, city: payload.city, event });
+  }
 }
 
 function getIO() {

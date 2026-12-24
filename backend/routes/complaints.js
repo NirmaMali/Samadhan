@@ -1,135 +1,94 @@
 const express = require('express');
 const router = express.Router();
-const multer = require('multer');
-const path = require('path');
+const path = require('node:path');
+const { randomUUID } = require('node:crypto');
+const fs = require('node:fs/promises');
+const { rateLimit } = require('express-rate-limit');
+const { Types } = require('mongoose');
 const Complaint = require('../models/Complaint');
 const { authMiddleware, staffOnly, citizenOnly } = require('../middleware/authMiddleware');
-const { classifyText } = require('../services/aiService');
+const photo = require('../middleware/photo');
+const { classifyText, analyzeImage, embedText } = require('../services/aiService');
+const { ACTIVE, coordinates, findSimilar } = require('../services/duplicates');
+const { CATEGORY_MAP, CITY_CODE_MAP, officeCode } = require('../utils/routing');
 const { emitComplaint } = require('../utils/realtime');
 
-const CATEGORY_MAP = {
-  water: 'WTR',
-  roads: 'RDS',
-  electricity: 'ELE',
-  sanitation: 'SAN',
-  parks: 'PRK',
-  other: 'OTH'
-};
-
-const CITY_CODE_MAP = {
-  "Bangalore":   "KA-BNG-BNG",
-  "Mysore":      "KA-MYS-MYS",
-  "Hunsur":      "KA-MYS-HUN",
-  "Mangalore":   "KA-DK-MNG",
-  "Hubli":       "KA-DWD-HBL",
-  "Dharwad":     "KA-DWD-DWD",
-  "Belagavi":    "KA-BGM-BGM",
-  "Kalaburagi":  "KA-GBG-GBG",
-  "Ballari":     "KA-BLR-BLR",
-  "Shivamogga":  "KA-SMG-SMG",
-  "Tumkur":      "KA-TMK-TMK",
-  "Raichur":     "KA-RCH-RCH",
-  "Vijayapura":  "KA-BJP-BJP",
-  "Davanagere":  "KA-DVG-DVG",
-  "Udupi":       "KA-UDP-UDP",
-  "Hassan":      "KA-HSN-HSN",
-  "Mandya":      "KA-MDY-MDY",
-  "Chikmagalur": "KA-CKM-CKM",
-  "Chitradurga": "KA-CTD-CTD",
-  "Kolar":       "KA-KLR-KLR",
-  "Bidar":       "KA-BDR-BDR",
-  "Gadag":       "KA-GDG-GDG",
-  "Hospet":      "KA-HSP-HSP",
-  "Bagalkot":    "KA-BGK-BGK"
-};
-
-// Multer config
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, path.join(__dirname, '..', 'uploads'));
-  },
-  filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    cb(null, uniqueSuffix + path.extname(file.originalname));
-  }
+const limitPerCitizen = limit => rateLimit({
+  windowMs: 60000, limit, keyGenerator: req => req.user.id, standardHeaders: true, legacyHeaders: false
 });
 
-const fileFilter = (req, file, cb) => {
-  const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
-  if (allowedTypes.includes(file.mimetype)) {
-    cb(null, true);
-  } else {
-    cb(new Error('Only JPEG, PNG, and WebP images are allowed.'), false);
-  }
-};
+const clean = value => typeof value === 'string' ? value.trim() : '';
 
-const upload = multer({
-  storage,
-  fileFilter,
-  limits: { fileSize: 5 * 1024 * 1024 } // 5MB
-});
-
-// POST /api/complaints — create complaint (citizen auth)
-router.post('/', authMiddleware, citizenOnly, upload.single('image'), async (req, res) => {
+router.post('/similar', authMiddleware, citizenOnly, limitPerCitizen(30), async (req, res, next) => {
   try {
-    const { title, description, category, state, district, city, lat, lng, isPublic } = req.body;
-
-    if (!title || !description || !category || !state || !district || !city) {
-      return res.status(400).json({ message: 'Title, description, category, state, district, and city are required.' });
+    const { title, description, city, lat, lng } = req.body;
+    if (!clean(description) || !Object.hasOwn(CITY_CODE_MAP, clean(city))) {
+      return res.status(400).json({ message: 'A description and supported city are required.' });
     }
+    const matches = await findSimilar({ title: clean(title), description: clean(description), city: clean(city), lat, lng }, req.user.id);
+    res.json({ matches });
+  } catch (err) { next(err); }
+});
 
-    if (!CATEGORY_MAP[category]) {
+router.post('/', authMiddleware, citizenOnly, limitPerCitizen(10), photo, async (req, res, next) => {
+  let filePath;
+  try {
+    const description = clean(req.body.description);
+    const title = clean(req.body.title);
+    const state = clean(req.body.state);
+    const district = clean(req.body.district);
+    const city = clean(req.body.city);
+    const override = clean(req.body.category);
+    if (!description || !state || !district || !Object.hasOwn(CITY_CODE_MAP, city)) {
+      return res.status(400).json({ message: 'Description, state, district and a supported city are required.' });
+    }
+    if (override && !Object.hasOwn(CATEGORY_MAP, override)) {
       return res.status(400).json({ message: 'Invalid category.' });
     }
 
-    const cityBase = CITY_CODE_MAP[city] || 'KA-MYS-HUN';
-    const deptCode = CATEGORY_MAP[category];
-    const assignedOfficeCode = `${cityBase}-${deptCode}`;
-
-    let severity;
-    let aiMeta = {};
-    if (!req.body.severity) {
-      try {
-        const ai = await classifyText({ title, description });
-        severity = ai.severity;
-        aiMeta = { source: ai.source, confidence: ai.confidence };
-      } catch (_) {}
-    } else if (['low', 'medium', 'high', 'critical'].includes(req.body.severity)) {
-      severity = req.body.severity;
+    const isPublic = req.body.isPublic !== false && req.body.isPublic !== 'false';
+    const input = { title, description };
+    const [prediction, image, embedding] = await Promise.all([
+      classifyText(input),
+      req.file && analyzeImage(req.file.buffer, req.file.mimetype),
+      isPublic ? embedText(input) : null
+    ]);
+    const category = override || prediction.category;
+    const assignedOfficeCode = officeCode(city, category);
+    const aiMeta = {
+      source: override ? 'manual' : prediction.source,
+      suggestedCategory: prediction.category,
+      confidence: prediction.confidence
+    };
+    if (image) {
+      Object.assign(aiMeta, {
+        imageLabel: image.label, imageCategory: image.category, imageConfidence: image.confidence,
+        isCivicIssue: image.isCivicIssue, imageMatch: image.isCivicIssue && image.category === category
+      });
     }
 
-    if (req.body.imageLabel) {
-      aiMeta.imageLabel = String(req.body.imageLabel).slice(0, 80);
-    }
-    if (typeof req.body.imageMatch !== 'undefined') {
-      aiMeta.imageMatch = String(req.body.imageMatch) === 'true';
+    let imageUrl = '';
+    if (req.file) {
+      const filename = randomUUID() + '.' + req.file.extension;
+      filePath = path.join(__dirname, '..', 'uploads', filename);
+      await fs.writeFile(filePath, req.file.buffer, { flag: 'wx' });
+      imageUrl = '/uploads/' + filename;
     }
 
     const complaint = await Complaint.create({
-      title,
-      description,
-      category,
-      state,
-      district,
-      city,
-      location: {
-        lat: lat ? parseFloat(lat) : 0,
-        lng: lng ? parseFloat(lng) : 0
-      },
-      imageUrl: req.file ? `/uploads/${req.file.filename}` : '',
-      citizenId: req.user.id,
-      assignedOfficeCode,
-      isPublic: isPublic !== 'false',
-      ...(severity ? { severity } : {}),
-      aiMeta
+      title: title || Array.from(description.split('\n')[0]).slice(0, 90).join(''),
+      description, category, state, district, city, location: coordinates(req.body) || undefined,
+      imageUrl, citizenId: req.user.id, assignedOfficeCode, isPublic,
+      severity: prediction.severity, aiMeta, embedding: embedding || undefined
     });
-
-    try { emitComplaint('complaint:created', complaint); } catch (_) {}
-
-    res.status(201).json({ complaint, assignedOfficeCode });
+    filePath = null;
+    emitComplaint('complaint:created', complaint);
+    const result = complaint.toObject();
+    delete result.embedding;
+    res.status(201).json({ complaint: result, assignedOfficeCode });
   } catch (err) {
-    console.error('Create complaint error:', err);
-    res.status(500).json({ message: 'Server error.' });
+    if (filePath) await fs.unlink(filePath).catch(() => {});
+    next(err);
   }
 });
 
@@ -151,7 +110,8 @@ router.get('/public', async (req, res) => {
       { $match: filter },
       { $addFields: { upvoteCount: { $size: '$upvotes' } } },
       { $sort: sortOption },
-      { $limit: parseInt(limit) || 50 }
+      { $limit: parseInt(limit) || 50 },
+      { $project: { embedding: 0, aiMeta: 0 } }
     ];
 
     const complaints = await Complaint.aggregate(pipeline);
@@ -174,21 +134,17 @@ router.get('/my', authMiddleware, citizenOnly, async (req, res) => {
   }
 });
 
-// GET /api/complaints/assigned — complaints for staff's officeCode (staff auth)
+function assignedTo({ officeCode, role }) {
+  if (role === 'head') {
+    return { assignedOfficeCode: { $in: Object.values(CATEGORY_MAP).map(code => officeCode + '-' + code) } };
+  }
+  return { assignedOfficeCode: officeCode };
+}
+
 router.get('/assigned', authMiddleware, staffOnly, async (req, res) => {
   try {
-    const { officeCode, role } = req.user;
     const { status } = req.query;
-    let filter = {};
-
-    if (role === 'head') {
-      // Head sees all complaints in the city (officeCode is like "KA-MYS-HUN")
-      filter.assignedOfficeCode = { $regex: new RegExp(`^${officeCode}`) };
-    } else {
-      // Officer sees only their department
-      filter.assignedOfficeCode = officeCode;
-    }
-
+    const filter = assignedTo(req.user);
     if (status && status !== 'all') {
       filter.status = status;
     }
@@ -215,8 +171,9 @@ router.put('/:id/status', authMiddleware, staffOnly, async (req, res) => {
       updateData.resolvedAt = new Date();
     }
 
-    const complaint = await Complaint.findByIdAndUpdate(
-      req.params.id,
+    if (status === 'open' || status === 'in-progress') updateData.resolvedAt = null;
+    const complaint = await Complaint.findOneAndUpdate(
+      { _id: req.params.id, ...assignedTo(req.user) },
       updateData,
       { new: true }
     );
@@ -225,7 +182,7 @@ router.put('/:id/status', authMiddleware, staffOnly, async (req, res) => {
       return res.status(404).json({ message: 'Complaint not found.' });
     }
 
-    try { emitComplaint('complaint:status', complaint); } catch (_) {}
+    emitComplaint('complaint:status', complaint);
 
     res.json(complaint);
   } catch (err) {
@@ -234,31 +191,26 @@ router.put('/:id/status', authMiddleware, staffOnly, async (req, res) => {
   }
 });
 
-// POST /api/complaints/:id/upvote — toggle upvote (citizen auth)
-router.post('/:id/upvote', authMiddleware, citizenOnly, async (req, res) => {
+// The feed toggles a vote. The duplicate prompt only adds one, even on a retry.
+async function upvote(req, res, next) {
   try {
-    const complaint = await Complaint.findById(req.params.id);
-    if (!complaint) {
-      return res.status(404).json({ message: 'Complaint not found.' });
-    }
-
-    const citizenId = req.user.id;
-    const index = complaint.upvotes.findIndex(id => id.toString() === citizenId);
-
-    if (index > -1) {
-      complaint.upvotes.splice(index, 1);
-    } else {
-      complaint.upvotes.push(citizenId);
-    }
-
-    await complaint.save();
-    try { emitComplaint('complaint:upvoted', complaint); } catch (_) {}
-
+    const id = new Types.ObjectId(req.user.id);
+    const filter = { _id: req.params.id, isPublic: true };
+    const addOnly = req.method === 'PUT';
+    if (addOnly) filter.status = { $in: ACTIVE };
+    const update = addOnly ? { $addToSet: { upvotes: id } } : [
+      { $set: { upvotes: { $cond: [
+        { $in: [id, '$upvotes'] }, { $setDifference: ['$upvotes', [id]] }, { $setUnion: ['$upvotes', [id]] }
+      ] } } }
+    ];
+    const complaint = await Complaint.findOneAndUpdate(filter, update, { new: true });
+    if (!complaint) return res.status(404).json({ message: 'Complaint unavailable.' });
+    emitComplaint('complaint:upvoted', complaint);
     res.json({ upvotes: complaint.upvotes, count: complaint.upvotes.length });
-  } catch (err) {
-    console.error('Upvote error:', err);
-    res.status(500).json({ message: 'Server error.' });
-  }
-});
+  } catch (err) { next(err); }
+}
+
+router.post('/:id/upvote', authMiddleware, citizenOnly, upvote);
+router.put('/:id/upvote', authMiddleware, citizenOnly, upvote);
 
 module.exports = router;

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 const CATEGORY_ICONS = {
   water: '💧',
@@ -10,6 +11,7 @@ const CATEGORY_ICONS = {
 };
 
 const StatsCard = ({ deptCode, deptName, stats }) => {
+  const { t } = useTranslation();
   const rate = stats.resolutionRate || 0;
   let rateColor = '#DC2626';
   if (rate >= 70) rateColor = '#059669';
@@ -39,7 +41,7 @@ const StatsCard = ({ deptCode, deptName, stats }) => {
             {deptCode}
           </div>
           <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '13px', color: '#9CA3AF', textTransform: 'capitalize' }}>
-            {deptName}
+            {t('category.' + deptName)}
           </div>
         </div>
       </div>
@@ -47,26 +49,26 @@ const StatsCard = ({ deptCode, deptName, stats }) => {
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '16px' }}>
         <div style={{ textAlign: 'center', padding: '10px', background: '#F9FAFB', borderRadius: '10px' }}>
           <div style={{ fontFamily: "'Rajdhani', sans-serif", fontSize: '24px', fontWeight: 700, color: '#1A1A1A' }}>{stats.total}</div>
-          <div style={{ fontSize: '11px', color: '#9CA3AF', fontFamily: "'DM Sans', sans-serif" }}>Total</div>
+          <div style={{ fontSize: '11px', color: '#9CA3AF', fontFamily: "'DM Sans', sans-serif" }}>{t('stats.total')}</div>
         </div>
         <div style={{ textAlign: 'center', padding: '10px', background: '#FEF2F2', borderRadius: '10px' }}>
           <div style={{ fontFamily: "'Rajdhani', sans-serif", fontSize: '24px', fontWeight: 700, color: '#DC2626' }}>{stats.open}</div>
-          <div style={{ fontSize: '11px', color: '#DC2626', fontFamily: "'DM Sans', sans-serif" }}>Open</div>
+          <div style={{ fontSize: '11px', color: '#DC2626', fontFamily: "'DM Sans', sans-serif" }}>{t('status.open')}</div>
         </div>
         <div style={{ textAlign: 'center', padding: '10px', background: '#FFFBEB', borderRadius: '10px' }}>
           <div style={{ fontFamily: "'Rajdhani', sans-serif", fontSize: '24px', fontWeight: 700, color: '#D97706' }}>{stats.inProgress}</div>
-          <div style={{ fontSize: '11px', color: '#D97706', fontFamily: "'DM Sans', sans-serif" }}>In Progress</div>
+          <div style={{ fontSize: '11px', color: '#D97706', fontFamily: "'DM Sans', sans-serif" }}>{t('status.in-progress')}</div>
         </div>
         <div style={{ textAlign: 'center', padding: '10px', background: '#ECFDF5', borderRadius: '10px' }}>
           <div style={{ fontFamily: "'Rajdhani', sans-serif", fontSize: '24px', fontWeight: 700, color: '#059669' }}>{stats.resolved}</div>
-          <div style={{ fontSize: '11px', color: '#059669', fontFamily: "'DM Sans', sans-serif" }}>Resolved</div>
+          <div style={{ fontSize: '11px', color: '#059669', fontFamily: "'DM Sans', sans-serif" }}>{t('status.resolved')}</div>
         </div>
       </div>
 
       {/* Resolution Rate Bar */}
       <div style={{ marginBottom: '8px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-          <span style={{ fontSize: '12px', color: '#6B7280', fontFamily: "'DM Sans', sans-serif" }}>Resolution Rate</span>
+          <span style={{ fontSize: '12px', color: '#6B7280', fontFamily: "'DM Sans', sans-serif" }}>{t('stats.resolutionRate')}</span>
           <span style={{ fontSize: '14px', fontWeight: 700, color: rateColor, fontFamily: "'Rajdhani', sans-serif" }}>{rate}%</span>
         </div>
         <div style={{ height: '8px', background: '#F3F4F6', borderRadius: '100px', overflow: 'hidden' }}>
@@ -82,7 +84,7 @@ const StatsCard = ({ deptCode, deptName, stats }) => {
 
       {stats.avgResolutionDays > 0 && (
         <div style={{ fontSize: '12px', color: '#9CA3AF', fontFamily: "'DM Sans', sans-serif", marginTop: '8px' }}>
-          Avg. resolution: <strong style={{ color: '#6B7280' }}>{stats.avgResolutionDays} days</strong>
+          {t('stats.average', { days: stats.avgResolutionDays })}
         </div>
       )}
     </div>
