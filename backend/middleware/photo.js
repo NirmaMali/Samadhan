@@ -20,7 +20,6 @@ module.exports = function photo(req, res, next) {
       if (!extension || req.file.mimetype !== 'image/' + extension) {
         return res.status(400).json({ message: 'Upload a JPEG, PNG or WebP image.' });
       }
-      req.file.extension = extension;
     }
     next();
   });

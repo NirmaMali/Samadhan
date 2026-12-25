@@ -36,6 +36,10 @@ const complaintSchema = new mongoose.Schema({
     lat: { type: Number },
     lng: { type: Number }
   },
+  photo: {
+    type: new mongoose.Schema({ data: Buffer, mimeType: String }, { _id: false }),
+    select: false
+  },
   imageUrl: {
     type: String,
     default: ''

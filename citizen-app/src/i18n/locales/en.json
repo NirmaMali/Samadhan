@@ -47,10 +47,12 @@
     "allCategories": "All Categories",
     "allStatuses": "All Statuses",
     "noPublicComplaints": "No public complaints found",
-    "upvotes": "upvotes"
+    "upvotes": "upvotes",
+    "loadError": "Unable to load complaints."
   },
   "common": {
-    "loading": "Loading"
+    "loading": "Loading",
+    "retry": "Try again"
   },
   "form": {
     "title": "Title",
@@ -77,7 +79,7 @@
     "geocodeFailed": "Could not reverse-geocode location. Please fill in manually",
     "imageTooLarge": "Image must be less than 5MB",
     "failed": "Failed to submit complaint.",
-    "invalidImage": "Choose a JPEG, PNG or WebP photo.",
+    "invalidImage": "Choose a valid JPEG, PNG or WebP photo.",
     "removeLocation": "Remove coordinates",
     "checking": "Checking your report…",
     "rateLimit": "Please wait a minute before trying again.",
@@ -131,7 +133,9 @@
     "allStatuses": "All statuses",
     "markers": "Markers",
     "severity": "Severity",
-    "average": "Average resolution in {{days}} days"
+    "average": "Average resolution in {{days}} days",
+    "failed": "Could not load statistics.",
+    "mapError": "Could not load the map data."
   },
   "login": {
     "title": "Citizen Login",
@@ -199,7 +203,8 @@
     "shows": "Photo suggests {{label}} · {{category}}",
     "match": "The photo matches the department.",
     "mismatch": "The photo suggests a different department.",
-    "switch": "Use {{category}}"
+    "switch": "Use {{category}}",
+    "missing": "Photo unavailable"
   },
   "duplicates": {
     "checking": "Looking for similar reports…",

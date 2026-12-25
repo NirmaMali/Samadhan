@@ -125,7 +125,7 @@ function ComplaintForm({ onSuccess, onUpvoted }) {
 
   const submit = async e => {
     e.preventDefault();
-    if (busy || checking || locating) return;
+    if (busy || checking || locating || vision.status === 400) return;
     if (![description, form.state, form.district, city].every(value => value.trim())) return setError('form.required');
     setSaving(true);
     setError('');
@@ -217,7 +217,7 @@ function ComplaintForm({ onSuccess, onUpvoted }) {
             {preview && <img src={preview} alt={image.name} />}
             <div>
               {vision.pending && <p>{t('photo.checking')}</p>}
-              {vision.failed && <p>{t('photo.unavailable')}</p>}
+              {vision.failed && <p role="alert">{t(vision.status === 400 ? 'form.invalidImage' : 'photo.unavailable')}</p>}
               {analysis && (!analysis.isCivicIssue ? <p>{t('photo.unclear')}</p> : <>
                 <strong>{t('photo.shows', { label: analysis.label, category: t('category.' + analysis.category) })}</strong>
                 {category && (category === analysis.category ? <p>{t('photo.match')}</p> :
@@ -249,7 +249,7 @@ function ComplaintForm({ onSuccess, onUpvoted }) {
         </div>
 
         {error && <p role="alert">{t(error)}</p>}
-        <button className="submit-report" type="submit" disabled={busy || locating || checking}>
+        <button className="submit-report" type="submit" disabled={busy || locating || checking || vision.status === 400}>
           {t(saving ? 'form.submitting' : checking ? 'form.checking' : matches.length ? 'duplicates.separate' : 'form.submit')}
         </button>
       </fieldset>

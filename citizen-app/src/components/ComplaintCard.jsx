@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import ComplaintPhoto from './ComplaintPhoto';
 import StatusBadge from './StatusBadge';
 import UpvoteButton from './UpvoteButton';
 import { useTranslation } from 'react-i18next';
@@ -14,7 +15,14 @@ const CATEGORY_ICONS = {
 
 const ComplaintCard = ({ complaint, onUpvote, userId, showUpvote = true }) => {
   const { t, i18n } = useTranslation();
-  const isUpvoted = complaint.upvotes?.some(id =>
+  const [voting, setVoting] = useState(false);
+  const vote = async () => {
+    if (voting || !onUpvote) return;
+    setVoting(true);
+    try { await onUpvote(complaint._id); }
+    finally { setVoting(false); }
+  };
+  const isUpvoted = complaint.hasUpvoted ?? complaint.upvotes?.some(id =>
     typeof id === 'string' ? id === userId : id?.toString() === userId
   );
   const upvoteCount = complaint.upvotes?.length || complaint.upvoteCount || 0;
@@ -75,6 +83,7 @@ const ComplaintCard = ({ complaint, onUpvote, userId, showUpvote = true }) => {
         </div>
       </div>
 
+      <ComplaintPhoto complaint={complaint} alt={t('form.image')} unavailable={t('photo.missing')} />
       {complaint.description !== complaint.title && <p style={{
         fontFamily: "'DM Sans', sans-serif",
         fontSize: '14px',
@@ -115,8 +124,8 @@ const ComplaintCard = ({ complaint, onUpvote, userId, showUpvote = true }) => {
           <UpvoteButton
             count={upvoteCount}
             isUpvoted={isUpvoted}
-            onClick={() => onUpvote && onUpvote(complaint._id)}
-            disabled={!userId}
+            onClick={vote}
+            disabled={!userId || voting}
           />
         )}
       </div>

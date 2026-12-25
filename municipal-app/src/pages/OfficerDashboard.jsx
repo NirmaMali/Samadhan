@@ -70,7 +70,7 @@ const OfficerDashboard = () => {
             { label: 'Total', value: statusCounts.all, color: '#1A1A1A', bg: '#FFFFFF' },
             { label: 'Open', value: statusCounts.open, color: '#DC2626', bg: '#FEF2F2' },
             { label: 'In Progress', value: statusCounts['in-progress'], color: '#D97706', bg: '#FFFBEB' },
-            { label: 'Resolved', value: statusCounts.resolved, color: '#059669', bg: '#ECFDF5' }
+            { label: 'Resolved', value: statusCounts.resolved + statusCounts.closed, color: '#059669', bg: '#ECFDF5' }
           ].map((s, i) => (
             <div key={i} style={{
               backgroundColor: s.bg,

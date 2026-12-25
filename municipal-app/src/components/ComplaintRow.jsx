@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import ComplaintPhoto from './ComplaintPhoto';
 import StatusDropdown from './StatusDropdown';
 import API from '../api/axios';
 
@@ -13,25 +14,26 @@ const CATEGORY_ICONS = {
 
 const ComplaintRow = ({ complaint, onStatusUpdated }) => {
   const [loading, setLoading] = useState(false);
+  const [updateFailed, setUpdateFailed] = useState(false);
   const currentStatus = complaint.status;
   const [showDetails, setShowDetails] = useState(false);
 
   const handleStatusChange = async (newStatus) => {
-    if (newStatus === currentStatus) return;
+    if (loading || newStatus === currentStatus) return;
+    setUpdateFailed(false);
     setLoading(true);
     try {
       await API.put(`/api/complaints/${complaint._id}/status`, { status: newStatus });
       if (onStatusUpdated) onStatusUpdated();
-    } catch (err) {
-      console.error('Failed to update status:', err);
-      alert('Failed to update status');
+    } catch {
+      setUpdateFailed(true);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const timeSinceFiled = getTimeSince(complaint.createdAt);
   const upvoteCount = complaint.upvotes?.length || 0;
-  const apiBaseUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
 
   return (
     <div style={{
@@ -115,6 +117,9 @@ const ComplaintRow = ({ complaint, onStatusUpdated }) => {
         </div>
       </div>
 
+      {updateFailed && <p role="alert" style={{ margin: '0 24px 16px', color: '#b91c1c' }}>
+        Unable to update the status. Please try again.
+      </p>}
       {showDetails && (
         <div style={{
           padding: '0 24px 20px',
@@ -131,25 +136,12 @@ const ComplaintRow = ({ complaint, onStatusUpdated }) => {
               {complaint.description}
             </p>
 
-            {complaint.imageUrl && (
-              <div style={{ marginBottom: '12px' }}>
-                <img
-                  src={`${apiBaseUrl}${complaint.imageUrl}`}
-                  alt="Complaint"
-                  style={{
-                    maxWidth: '300px',
-                    maxHeight: '200px',
-                    borderRadius: '10px',
-                    border: '1px solid #E5E7EB'
-                  }}
-                />
-              </div>
-            )}
+            <ComplaintPhoto complaint={complaint} alt="Complaint photo" unavailable="Photo unavailable" />
 
             <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap', fontSize: '13px', color: '#9CA3AF', fontFamily: "'DM Sans', sans-serif" }}>
               <span>📋 Office: <strong style={{ color: '#6B7280' }}>{complaint.assignedOfficeCode}</strong></span>
               <span>📅 Filed: <strong style={{ color: '#6B7280' }}>{new Date(complaint.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</strong></span>
-              {complaint.location?.lat && (
+              {Number.isFinite(complaint.location?.lat) && Number.isFinite(complaint.location?.lng) && (
                 <span>🌐 Coords: {complaint.location.lat.toFixed(4)}, {complaint.location.lng.toFixed(4)}</span>
               )}
             </div>

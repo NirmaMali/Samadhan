@@ -27,45 +27,56 @@ const Stats = () => {
 
   const { t } = useTranslation();
 
-  useEffect(() => {
-    fetchStats();
-    // eslint-disable-next-line
-  }, [city]);
+  const [failed, setFailed] = useState(false);
+  const [mapError, setMapError] = useState(false);
 
   useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setFailed(false);
+    API.get('/api/stats/' + encodeURIComponent(city), { signal: controller.signal })
+      .then(({ data }) => {
+        if (!controller.signal.aborted) setStats(data?.overall && data.departments ? data : null);
+      })
+      .catch(err => {
+        if (controller.signal.aborted) return;
+        setStats(null);
+        setFailed(err.response?.status !== 404);
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [city, heatVersion]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setHeatLoading(true);
+    setMapError(false);
     const timer = setTimeout(async () => {
-      setHeatLoading(true);
       try {
-        const { data } = await API.get('/api/stats/heatmap', { params: { city, category: category || undefined, status: status || undefined } });
-        setHeatPoints(data.points || []);
-      } catch (_) {
-        setHeatPoints([]);
+        const { data } = await API.get('/api/stats/heatmap', {
+          params: { city, category: category || undefined, status: status || undefined },
+          signal: controller.signal
+        });
+        if (!controller.signal.aborted) setHeatPoints(data.points || []);
+      } catch {
+        if (!controller.signal.aborted) setMapError(true);
+      } finally {
+        if (!controller.signal.aborted) setHeatLoading(false);
       }
-      setHeatLoading(false);
     }, 300);
-    return () => clearTimeout(timer);
+    return () => { controller.abort(); clearTimeout(timer); };
   }, [city, category, status, heatVersion]);
 
-  const fetchStats = async () => {
-    setLoading(true);
-    try {
-      const { data } = await API.get(`/api/stats/${city}`);
-      setStats(data);
-    } catch (err) {
-      console.error('Failed to fetch stats:', err);
-    }
-    setLoading(false);
-  };
-
+  const refresh = () => setHeatVersion(v => v + 1);
   const handleCitySearch = (e) => {
     e.preventDefault();
-    if (inputCity.trim()) setCity(inputCity.trim());
+    if (inputCity.trim() === city) refresh();
+    else if (inputCity.trim()) setCity(inputCity.trim());
   };
 
+  useRealtime('connect', refresh);
   useRealtime('feed:changed', payload => {
-    if (payload.city !== city) return;
-    setHeatVersion(v => v + 1);
-    if (payload.event !== 'complaint:upvoted') fetchStats();
+    if (payload.city.toLowerCase() === city.toLowerCase()) refresh();
   });
 
   return (
@@ -130,7 +141,7 @@ const Stats = () => {
             textAlign: 'center', padding: '60px', backgroundColor: '#FFF',
             borderRadius: '16px', border: '1px solid #F0F0F0', color: '#9CA3AF'
           }}>
-            {t('stats.notFound', { city })}
+            {failed ? t('stats.failed') : t('stats.notFound', { city })}
           </div>
         ) : (
           <>
@@ -185,7 +196,8 @@ const Stats = () => {
             {/* Problem Hotspots Section */}
             <h2 style={{ fontFamily: "'Rajdhani', sans-serif", fontSize: '20px', fontWeight: 700, color: '#1A1A1A', margin: '28px 0 14px' }}>{t('stats.hotspots')}</h2>
             <div style={{ background: '#FFFFFF', borderRadius: '16px', border: '1px solid #F0F0F0', padding: '16px', marginBottom: '24px' }}>
-              <HeatMap points={heatPoints} loading={heatLoading} category={category} status={status} onCategoryChange={setCategory} onStatusChange={setStatus} />
+              {mapError ? <p role="alert">{t('stats.mapError')} <button onClick={refresh}>{t('common.retry')}</button></p> :
+                <HeatMap points={heatPoints} loading={heatLoading} category={category} status={status} onCategoryChange={setCategory} onStatusChange={setStatus} />}
             </div>
           </>
         )}

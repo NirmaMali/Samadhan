@@ -31,6 +31,7 @@ const staffSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  sessionVersion: { type: Number, default: 0 },
   lastLogin: {
     type: Date,
     default: null

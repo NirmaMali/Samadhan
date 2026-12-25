@@ -1,4 +1,4 @@
-const jwt = require('jsonwebtoken');
+const { verifySession } = require('../middleware/authMiddleware');
 const { Server } = require('socket.io');
 
 let io = null;
@@ -13,11 +13,12 @@ function init(server) {
       return callback(new Error('Origin not allowed'));
     }, credentials: true } });
 
-  io.use((socket, next) => {
+  io.use(async (socket, next) => {
     try {
       const token = socket.handshake.auth && socket.handshake.auth.token;
       if (!token) return next(new Error('Authentication required'));
-      const user = jwt.verify(token, process.env.JWT_SECRET);
+      const user = await verifySession(token);
+      if (!user || user.mustResetPassword) return next(new Error('Sign-in required'));
       socket.data.user = user;
       next();
     } catch (_) {
@@ -28,9 +29,14 @@ function init(server) {
   io.on('connection', socket => {
     const user = socket.data.user;
     if (!user) return;
+    if (user.exp) {
+      const timer = setTimeout(() => socket.disconnect(true), Math.max(0, user.exp * 1000 - Date.now()));
+      socket.on('disconnect', () => clearTimeout(timer));
+    }
 
     if (user.type === 'citizen') socket.join([`citizen:${user.id}`, 'citizen-feed']);
     if (user.type === 'staff' && user.officeCode) {
+      socket.join('staff:' + user.id);
       if (user.role === 'head') socket.join(`city:${String(user.officeCode).split('-').slice(0, 3).join('-')}`);
       else socket.join(`office:${String(user.officeCode)}`);
     }

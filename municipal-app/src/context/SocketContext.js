@@ -5,12 +5,13 @@ import { useAuth } from './AuthContext';
 const SocketContext = createContext({ socket: null, connected: false });
 
 export const SocketProvider = ({ children }) => {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
+  const pendingReset = user?.mustResetPassword;
   const [socket, setSocket] = useState(null);
   const [connected, setConnected] = useState(false);
 
   useEffect(() => {
-    if (!token) return undefined;
+    if (!token || pendingReset) return undefined;
     const client = io(process.env.REACT_APP_API_URL || 'http://localhost:5000', {
       auth: { token }, autoConnect: false
     });
@@ -24,7 +25,7 @@ export const SocketProvider = ({ children }) => {
       setConnected(false);
       setSocket(null);
     };
-  }, [token]);
+  }, [token, pendingReset]);
 
   return <SocketContext.Provider value={{ socket, connected }}>{children}</SocketContext.Provider>;
 };

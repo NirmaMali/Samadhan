@@ -21,9 +21,13 @@ export function register(onUpdate = () => {}) {
 }
 
 export async function promptInstall() {
-  if (!deferredPrompt) return false;
-  deferredPrompt.prompt();
-  await deferredPrompt.userChoice.catch(() => {});
+  const prompt = deferredPrompt;
   deferredPrompt = null;
-  return true;
+  if (!prompt) return;
+  try {
+    await prompt.prompt();
+    await prompt.userChoice;
+  } catch {
+    // The browser may withdraw the install prompt while the page is open.
+  }
 }

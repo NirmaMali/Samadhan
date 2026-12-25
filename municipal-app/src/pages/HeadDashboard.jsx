@@ -22,7 +22,8 @@ const DEPARTMENTS = [
   { value: 'roads', label: 'Roads & Potholes', icon: '🛣️' },
   { value: 'electricity', label: 'Electricity', icon: '⚡' },
   { value: 'sanitation', label: 'Sanitation', icon: '🧹' },
-  { value: 'parks', label: 'Parks & Gardens', icon: '🌳' }
+  { value: 'parks', label: 'Parks & Gardens', icon: '🌳' },
+  { value: 'other', label: 'Other', icon: '📋' }
 ];
 
 const HeadDashboard = () => {
@@ -61,10 +62,10 @@ const HeadDashboard = () => {
       const { data } = await API.get('/api/staff/list');
       setStaffList(data);
     } catch (err) {
-      console.error('Failed to fetch staff:', err);
+      setToast('Unable to load the staff list.');
     }
     setStaffLoading(false);
-  }, []);
+  }, [setToast]);
 
   useEffect(() => {
     if (activeView === 'staff' && isAuthenticated) fetchStaff();
@@ -98,14 +99,19 @@ const HeadDashboard = () => {
       setDeleteConfirm(null);
       fetchStaff();
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to delete staff.');
+      setToast(err.response?.data?.message || 'Failed to delete staff.');
     }
   };
 
-  const copyToClipboard = (text) => {
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const copyToClipboard = async (text) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+      setToast('Clipboard unavailable. Select and copy the details manually.');
+    }
   };
 
   const statusCounts = {
@@ -145,16 +151,24 @@ const HeadDashboard = () => {
 
   useEffect(() => {
     if (!isAuthenticated || user?.role !== 'head') return undefined;
+    const controller = new AbortController();
+    const { signal } = controller;
     const timer = setTimeout(async () => {
       setHeatLoading(true);
       try {
-        const { data } = await API.get('/api/stats/heatmap', { params: { city: headCity, category: category || undefined, status: status || undefined } });
-        setHeatPoints(data.points || []);
-      } catch (_) { setHeatPoints([]); }
-      setHeatLoading(false);
+        const { data } = await API.get('/api/stats/heatmap', { signal, params: { city: headCity, category: category || undefined, status: status || undefined } });
+        if (!signal.aborted) setHeatPoints(data.points || []);
+      } catch {
+        if (!signal.aborted) {
+          setHeatPoints([]);
+          setToast('Unable to load the heatmap.');
+        }
+      } finally {
+        if (!signal.aborted) setHeatLoading(false);
+      }
     }, 300);
-    return () => clearTimeout(timer);
-  }, [headCity, category, status, isAuthenticated, user, revision]);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [headCity, category, status, isAuthenticated, user, revision, setToast]);
 
   const visible = complaints.filter(c => filterStatus === 'all' || c.status === filterStatus);
 
@@ -343,11 +357,11 @@ const HeadDashboard = () => {
                             Temp Password: <strong style={{ color: '#1A1A1A', fontSize: '16px', fontFamily: "'Rajdhani', sans-serif", letterSpacing: '1px' }}>{createdStaff.tempPassword}</strong>
                           </div>
                           <div style={{ fontSize: '12px', color: '#9CA3AF', fontFamily: "'DM Sans', sans-serif", marginTop: '4px' }}>
-                            Login URL: http://localhost:3001
+                            Login URL: {window.location.origin}
                           </div>
                         </div>
                         <button
-                          onClick={() => copyToClipboard(`Email: ${createdStaff.staff.email}\nPassword: ${createdStaff.tempPassword}\nLogin: http://localhost:3001`)}
+                          onClick={() => copyToClipboard(`Email: ${createdStaff.staff.email}\nPassword: ${createdStaff.tempPassword}\nLogin: ${window.location.origin}`)}
                           style={{
                             padding: '8px 16px', borderRadius: '8px',
                             border: '1px solid #F59E0B',
@@ -425,7 +439,7 @@ const HeadDashboard = () => {
             ) : staffList.length === 0 ? (
               <EmptyState icon="👥" title="No staff members" subtitle="Create your first staff member above" />
             ) : (
-              <div style={{ backgroundColor: '#FFFFFF', borderRadius: '16px', border: '1px solid #F0F0F0', overflow: 'hidden' }}>
+              <div style={{ backgroundColor: '#FFFFFF', borderRadius: '16px', border: '1px solid #F0F0F0', overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: "'DM Sans', sans-serif", fontSize: '14px' }}>
                   <thead>
                     <tr style={{ backgroundColor: '#FAFAFA', borderBottom: '1px solid #F0F0F0' }}>
@@ -477,7 +491,7 @@ const HeadDashboard = () => {
                           )}
                         </td>
                         <td style={tdStyle}>
-                          {s.role !== 'head' && (
+                          {s.role !== 'head' && s.canDelete !== false && (
                             deleteConfirm === s._id ? (
                               <div style={{ display: 'flex', gap: '6px' }}>
                                 <button onClick={() => handleDeleteStaff(s._id)}

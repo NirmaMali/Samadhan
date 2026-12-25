@@ -2,37 +2,41 @@ const express = require('express');
 const router = express.Router();
 const Complaint = require('../models/Complaint');
 
-const { CATEGORY_MAP, CITY_CODE_MAP } = require('../utils/routing');
+const { CATEGORY_MAP, CITY_CODE_MAP, cityName, departmentCodes } = require('../utils/routing');
+const { optionalAuth } = require('../middleware/authMiddleware');
 const DEPT_CODES = Object.values(CATEGORY_MAP);
 
+function isLocalHead(user, cityBase) {
+  return user?.type === 'staff' && user.role === 'head' && !user.mustResetPassword && user.officeCode === cityBase;
+}
+
 // GET /api/stats/heatmap — public complaint heatmap
-router.get('/heatmap', async (req, res) => {
+router.get('/heatmap', optionalAuth, async (req, res) => {
   try {
     const { city, category, status } = req.query;
     const filter = { isPublic: true };
-
     if (city) {
-      const cityBase = CITY_CODE_MAP[city];
-      if (cityBase) {
-        filter.assignedOfficeCode = { $regex: new RegExp(`^${cityBase}`) };
-      } else {
-        filter.city = { $regex: new RegExp(String(city).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') };
-      }
+      const name = cityName(city);
+      if (!name) return res.status(404).json({ message: 'City not found.' });
+      const cityBase = CITY_CODE_MAP[name];
+      filter.assignedOfficeCode = { $in: departmentCodes(cityBase) };
+      if (isLocalHead(req.user, cityBase)) delete filter.isPublic;
     }
     if (category) filter.category = String(category).slice(0, 20);
     if (status) filter.status = String(status).slice(0, 20);
 
-    const complaints = await Complaint.find(filter).limit(2000).lean();
+    const complaints = await Complaint.find(filter).select('location upvotes category status severity').limit(2000).lean();
     const severityBonus = { low: 0, medium: 0.5, high: 1, critical: 1.5 };
     const points = [];
 
     for (const complaint of complaints) {
-      const lat = Number(complaint.location && complaint.location.lat);
-      const lng = Number(complaint.location && complaint.location.lng);
-      if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) continue;
+      const { lat, lng } = complaint.location || {};
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 ||
+          Math.abs(lng) > 180 || (lat === 0 && lng === 0)) continue;
       const upvotes = Array.isArray(complaint.upvotes) ? complaint.upvotes.length : 0;
-      const weight = Math.min(10, 1 + (0.5 * upvotes) + (severityBonus[complaint.severity] || 0));
-      points.push({ lat, lng, weight, category: complaint.category, status: complaint.status, severity: complaint.severity });
+      const severity = complaint.severity || 'medium';
+      const weight = Math.min(10, 1 + (0.5 * upvotes) + (severityBonus[severity] || 0));
+      points.push({ lat, lng, weight, category: complaint.category, status: complaint.status, severity });
     }
 
     res.json({ points, total: points.length });
@@ -43,9 +47,9 @@ router.get('/heatmap', async (req, res) => {
 });
 
 // GET /api/stats/:city — per-department stats for a city
-router.get('/:city', async (req, res) => {
+router.get('/:city', optionalAuth, async (req, res) => {
   try {
-    const city = req.params.city;
+    const city = cityName(req.params.city);
     const cityBase = CITY_CODE_MAP[city];
 
     if (!cityBase) {
@@ -54,8 +58,9 @@ router.get('/:city', async (req, res) => {
 
     // Fetch all complaints for this city using officeCode prefix
     const complaints = await Complaint.find({
-      assignedOfficeCode: { $regex: new RegExp(`^${cityBase}`) }
-    });
+      assignedOfficeCode: { $in: departmentCodes(cityBase) },
+      ...(!isLocalHead(req.user, cityBase) && { isPublic: true })
+    }).select('assignedOfficeCode status createdAt resolvedAt');
 
     const stats = {};
 

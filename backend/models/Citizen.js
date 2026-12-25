@@ -11,6 +11,7 @@ const citizenSchema = new mongoose.Schema({
     trim: true,
     sparse: true
   },
+  aadhaarKey: { type: String, select: false, unique: true, sparse: true },
   aadhaar: {
     type: String,
     trim: true,

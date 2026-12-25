@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import API from '../api/axios';
 
 const ResetPassword = () => {
-  const { user, isAuthenticated, clearResetFlag } = useAuth();
+  const { user, isAuthenticated, loading: restoring, login } = useAuth();
   const navigate = useNavigate();
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -12,6 +12,7 @@ const ResetPassword = () => {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (restoring) return;
     if (!isAuthenticated) {
       navigate('/');
       return;
@@ -20,7 +21,7 @@ const ResetPassword = () => {
     if (user && !user.mustResetPassword) {
       navigate(user.role === 'head' ? '/head-dashboard' : '/officer-dashboard');
     }
-  }, [isAuthenticated, user, navigate]);
+  }, [restoring, isAuthenticated, user, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -43,8 +44,8 @@ const ResetPassword = () => {
 
     setLoading(true);
     try {
-      await API.put('/api/staff/reset-password', { newPassword, confirmPassword });
-      clearResetFlag();
+      const { data } = await API.put('/api/staff/reset-password', { newPassword, confirmPassword });
+      login(data.token, { ...user, mustResetPassword: false });
       navigate(user.role === 'head' ? '/head-dashboard' : '/officer-dashboard');
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to reset password.');

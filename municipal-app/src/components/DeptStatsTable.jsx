@@ -81,7 +81,7 @@ const DeptStatsTable = ({ stats }) => {
                     <span style={{ color: '#D97706', fontWeight: 600 }}>{dept.inProgress}</span>
                   </td>
                   <td style={tdStyle}>
-                    <span style={{ color: '#059669', fontWeight: 600 }}>{dept.resolved}</span>
+                    <span style={{ color: '#059669', fontWeight: 600 }}>{dept.resolved + (dept.closed || 0)}</span>
                   </td>
                   <td style={tdStyle}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

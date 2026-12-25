@@ -63,10 +63,11 @@ function rankMatches(input, embedding, candidates, citizenId) {
     const semanticThreshold = nearby ? 0.92 : 0.95;
     const lexicalThreshold = nearby ? 0.72 : 0.85;
     if (semantic < semanticThreshold && lexical < lexicalThreshold) continue;
+    const votes = report.upvotes || [];
     matches.push({
       _id: report._id, title: report.title, description: report.description.slice(0, 240),
       category: report.category, city: report.city, status: report.status,
-      upvoteCount: report.upvotes.length, hasUpvoted: report.upvotes.some(id => String(id) === citizenId),
+      upvoteCount: votes.length, hasUpvoted: votes.some(id => String(id) === citizenId),
       distanceMeters: nearby ? Math.round(meters) : null,
       score: Math.max(semantic, lexical)
     });

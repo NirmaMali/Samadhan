@@ -3,6 +3,8 @@ import React from 'react';
 const UpvoteButton = ({ count, isUpvoted, onClick, disabled }) => {
   return (
     <button
+      type="button"
+      aria-pressed={!!isUpvoted}
       onClick={onClick}
       disabled={disabled}
       style={{

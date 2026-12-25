@@ -14,18 +14,18 @@ const VoiceInput = ({ onText, field, disabled }) => {
     return () => {
       const session = active.current;
       active.current = null;
-      session?.abort();
+      try { session?.abort(); } catch { /* The browser already ended the session. */ }
     };
   }, [i18n.language, disabled]);
 
   if (!Recognition) return <small>{t('voice.unsupported')}</small>;
 
   const toggle = () => {
-    if (active.current) {
-      active.current.stop();
-      return;
-    }
     try {
+      if (active.current) {
+        active.current.stop();
+        return;
+      }
       const session = new Recognition();
       active.current = session;
       session.lang = i18n.language + '-IN';
@@ -50,10 +50,11 @@ const VoiceInput = ({ onText, field, disabled }) => {
         setInterim('');
         setState('idle');
       };
-      session.start();
       setState('listening');
+      session.start();
     } catch {
       active.current = null;
+      setInterim('');
       setState('error');
     }
   };

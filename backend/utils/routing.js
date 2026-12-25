@@ -39,4 +39,17 @@ function officeCode(city, category) {
   return CITY_CODE_MAP[city] + '-' + CATEGORY_MAP[category];
 }
 
-module.exports = { CATEGORY_MAP, CITY_CODE_MAP, officeCode };
+function cityName(input) {
+  const value = String(input || '').trim().toLowerCase();
+  return Object.keys(CITY_CODE_MAP).find(name => name.toLowerCase() === value);
+}
+
+function departmentCodes(cityCode) {
+  return Object.values(CATEGORY_MAP).map(code => cityCode + '-' + code);
+}
+
+function assignedTo({ officeCode, role }) {
+  return { assignedOfficeCode: role === 'head' ? { $in: departmentCodes(officeCode) } : officeCode };
+}
+
+module.exports = { CATEGORY_MAP, CITY_CODE_MAP, officeCode, cityName, departmentCodes, assignedTo };

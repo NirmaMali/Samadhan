@@ -175,6 +175,7 @@ const Login = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    if (!selectedCity) { setError('Please select your city.'); return; }
     if (!email || !password) {
       setError('Email and password are required');
       return;
@@ -296,7 +297,7 @@ const Login = () => {
             </label>
             <select
               value={selectedCity}
-              onChange={(e) => { setSelectedCity(e.target.value); setError(''); }}
+              onChange={(e) => { setSelectedCity(e.target.value); setEmail(''); setPassword(''); setError(''); }}
               style={{
                 ...inputStyle,
                 color: selectedCity ? '#1A1A1A' : '#9CA3AF',

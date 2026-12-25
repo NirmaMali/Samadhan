@@ -14,8 +14,8 @@ export default function usePreview(url, body, delay = 650) {
       try {
         const { data } = await API.post(url, body, { signal: controller.signal, timeout: 12000 });
         if (!controller.signal.aborted) setResult({ body, data });
-      } catch {
-        if (!controller.signal.aborted) setResult({ body, failed: true });
+      } catch (error) {
+        if (!controller.signal.aborted) setResult({ body, failed: true, status: error.response?.status });
       }
     }, delay);
     return () => {

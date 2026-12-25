@@ -1,4 +1,4 @@
-const CACHE = 'samadhan-v1';
+const CACHE = 'samadhan-v2';
 const ASSETS = ['/', '/index.html', '/manifest.json', '/offline.html', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-512.png', '/apple-touch-icon.png'];
 
 self.addEventListener('install', event => {
@@ -6,14 +6,14 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('samadhan-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== 'GET') return;
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/socket.io/') || url.protocol !== 'http:' && url.protocol !== 'https:' || url.hostname.includes('tile.openstreetmap.org')) return;
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/uploads/') || url.pathname.startsWith('/socket.io/') || url.protocol !== 'http:' && url.protocol !== 'https:' || url.hostname.includes('tile.openstreetmap.org')) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request).then(response => {

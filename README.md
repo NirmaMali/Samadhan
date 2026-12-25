@@ -17,7 +17,7 @@ A full-stack civic complaint management platform with two separate frontend UIs 
 - **Backend**: Node.js + Express.js
 - **Database**: MongoDB + Mongoose
 - **Auth**: JWT + bcryptjs
-- **File Upload**: Multer
+- **Photos** use Multer and MongoDB. The server still reads older files from `backend/uploads`.
 - **Location**: Browser Geolocation API + Nominatim reverse geocoding
 - **Complaint analysis**: Gemini classification, vision and text embeddings
 - **Live updates**: Socket.IO with JWT-authenticated rooms
@@ -41,6 +41,8 @@ npm start       # Runs on http://localhost:5000
 Only run `npm run seed` against a disposable demo database. It clears existing staff, citizen and complaint records.
 
 ### 2. Citizen Portal
+This JavaScript app uses a project-local `.npmrc` to keep npm from installing conflicting optional TypeScript peers from React Scripts and i18next. Run npm inside the app directory so it reads that setting.
+
 ```bash
 cd citizen-app
 npm install
@@ -58,7 +60,13 @@ npm start       # Runs on http://localhost:3001
 
 ## Demo Credentials
 
+Use fictional identifiers. Phone verification displays the OTP in the browser and keeps it in memory for up to five minutes. It does not send an SMS. Aadhaar sign-in is simulated and has no UIDAI integration.
+
+New demo identities store the last four digits and a keyed digest of the full input. Keep `DEMO_ID_SECRET` stable across restarts. It defaults to `JWT_SECRET`. If you rotate the signing key, preserve the previous digest key or these identities will appear as new accounts. Older records with only the last four digits still accept any matching suffix. **Anyone who shares that suffix can access the same legacy account.**
+
 ### Municipality Portal
+Existing staff sign in against the password and office saved in MongoDB. A missing demo account is created on its first successful demo login. Set `ENABLE_DEMO_STAFF=false` to stop new demo provisioning. Previously provisioned accounts remain active. The demo login methods and published passwords are unsuitable for production.
+
 | Role | Email | Password |
 |------|-------|----------|
 | Municipal Head | head@hunsurmun.in | head123 |
@@ -90,9 +98,24 @@ New public reports store a 768-dimensional embedding when available. The API omi
 
 Older records, including seeded data, work with word overlap immediately. Running `npm run embeddings:backfill` from `backend` sends the titles and descriptions of eligible existing public reports to Gemini and writes the resulting vectors to MongoDB. This consumes API quota. The command skips private and completed reports and entries already using the configured model. It can resume after an interruption.
 
+### Storage and retrieval
+
+New complaint documents include the owner, department, location when supplied, status, votes, AI results and optional image bytes. A photo is served separately from the JSON so that listing complaints does not transfer every image. Private photos require the owner or assigned staff session. Keep the original `backend/uploads` directory with older installations because older image links still refer to that directory.
+
+The public feed returns a vote count and the current viewer's vote state. It omits voter and owner IDs, image bytes and AI metadata. City and department resolution totals include both resolved and closed reports. Reopening clears the resolution timestamp. Reports without a stored severity display as medium without changing their documents.
+
 ### Verification
 
-Run `npm test` in `backend` for classification, matching and integration tests. With `mongod` on PATH the integration test starts a temporary loopback database and tests the HTTP routes and real sockets using simulated Gemini responses. Without `mongod`, that test is skipped. Run `npm test -- --watchAll=false --runInBand` and `npm run build` in each React app.
+Run `npm test` in `backend`. With `mongod` on PATH, the integration tests start temporary local databases and exercise HTTP, Socket.IO, authentication, image retrieval and reconnection. Without `mongod`, those tests are skipped by default. The tests simulate Gemini responses.
+
+To run integration tests on the cluster from `backend/.env`, use the following PowerShell commands in `backend`. This creates isolated databases named `samadhan_test_<random>`, writes only synthetic data and removes the test collections on completion. The account needs privileges to create indexes and remove collections in those databases.
+
+```powershell
+$env:SAMADHAN_TEST_ATLAS = '1'
+try { npm.cmd test } finally { Remove-Item Env:SAMADHAN_TEST_ATLAS }
+```
+
+Run `npm test -- --watchAll=false --runInBand` and `npm run build` in each React app. Browser speech and location tests use simulated device responses.
 
 ### Citizen Portal (localhost:3000)
 - **Home**: Hero section, how-it-works, live feed, city stats
@@ -108,10 +131,16 @@ Run `npm test` in `backend` for classification, matching and integration tests. 
 ## API Endpoints
 
 ### Auth
-- `POST /api/auth/send-otp` — Send OTP to phone
+- `POST /api/auth/send-otp` — Generate a demo OTP for display
 - `POST /api/auth/verify-otp` — Verify OTP and get JWT
 - `POST /api/auth/aadhaar-login` — Login with Aadhaar
 - `POST /api/auth/staff-login` — Staff login
+
+### Staff
+- `GET /api/staff/list` — List the head's department officers
+- `POST /api/staff/create` — Create a city officer with a temporary password
+- `PUT /api/staff/reset-password` — Replace the officer password and issue a fresh session
+- `DELETE /api/staff/:id` — Remove a managed officer in the head's city
 
 ### Complaints
 - `POST /api/ai/classify` — Preview category, department, severity and office code
@@ -121,9 +150,12 @@ Run `npm test` in `backend` for classification, matching and integration tests. 
 - `POST /api/complaints` — Create complaint (citizen auth, multipart)
 - `GET /api/complaints/public` — Public complaints feed
 - `GET /api/complaints/my` — Citizen's own complaints
+- `GET /api/complaints/:id/photo` — Retrieve a stored image
 - `GET /api/complaints/assigned` — Staff's assigned complaints
 - `PUT /api/complaints/:id/status` — Update status (staff)
 - `POST /api/complaints/:id/upvote` — Toggle upvote (citizen)
 
 ### Statistics
 - `GET /api/stats/:city` — Per-department stats for a city
+- `GET /api/stats/heatmap` — Filter map points by city, category and status
+- `GET /api/health` — Check MongoDB connectivity. Returns HTTP 503 if unavailable.

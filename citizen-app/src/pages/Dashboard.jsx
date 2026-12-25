@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import API from '../api/axios';
 import ComplaintForm from '../components/ComplaintForm';
+import ComplaintPhoto from '../components/ComplaintPhoto';
 import ComplaintCard from '../components/ComplaintCard';
 import StatusBadge from '../components/StatusBadge';
 import { useRealtime } from '../context/SocketContext';
@@ -13,10 +14,11 @@ const Dashboard = () => {
   const { t, i18n } = useTranslation();
   const { user, isAuthenticated, loading: authLoading } = useAuth();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('file');
+  const [activeTab, setActiveTab] = useState(() => new URLSearchParams(window.location.search).get('tab') === 'public' ? 'public' : 'file');
   const [myComplaints, setMyComplaints] = useState([]);
   const [publicComplaints, setPublicComplaints] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(activeTab === 'public');
+  const [loadError, setLoadError] = useState(false);
   const [revision, setRevision] = useState(0);
   const [toast, setToast] = useState('');
 
@@ -26,8 +28,10 @@ const Dashboard = () => {
   const [filterStatus, setFilterStatus] = useState('');
 
   useEffect(() => {
-    if (!authLoading && !isAuthenticated) navigate('/login');
-  }, [authLoading, isAuthenticated, navigate]);
+    if (!authLoading && !isAuthenticated) {
+      navigate(activeTab === 'public' ? '/login?tab=public' : '/login', { replace: true });
+    }
+  }, [authLoading, isAuthenticated, navigate, activeTab]);
 
   const changeTab = tab => {
     if (tab === activeTab) return;
@@ -37,6 +41,7 @@ const Dashboard = () => {
 
   useEffect(() => {
     if (activeTab === 'file' || !isAuthenticated) return undefined;
+    setLoadError(false);
     const controller = new AbortController();
     const mine = activeTab === 'my';
     const params = mine ? {} : {
@@ -47,8 +52,8 @@ const Dashboard = () => {
       .then(({ data }) => {
         if (!controller.signal.aborted) (mine ? setMyComplaints : setPublicComplaints)(data);
       })
-      .catch(err => {
-        if (!controller.signal.aborted) console.error('Failed to load complaints', err);
+      .catch(() => {
+        if (!controller.signal.aborted) setLoadError(true);
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
@@ -136,7 +141,9 @@ const Dashboard = () => {
           ))}
         </div>
 
-        {/* Tab Content */}
+        {loadError && activeTab !== 'file' && <p role="alert" style={{ marginBottom: 16 }}>
+          {t('dashboard.loadError')} <button onClick={refresh}>{t('common.retry')}</button>
+        </p>}
         {activeTab === 'file' && (
           <div style={{
             backgroundColor: '#FFFFFF',
@@ -168,7 +175,7 @@ const Dashboard = () => {
 
         {activeTab === 'my' && (
           <div>
-            {loading ? (
+            {loadError ? null : loading ? (
               <div style={{ textAlign: 'center', padding: '40px', color: '#9CA3AF' }}>{t('common.loading')}...</div>
             ) : myComplaints.length === 0 ? (
               <div style={{
@@ -207,6 +214,8 @@ const Dashboard = () => {
                     </h3>
                     <StatusBadge status={c.status} />
                   </div>
+                  {c.description !== c.title && <p style={{ marginBottom: 12, overflowWrap: 'anywhere' }}>{c.description}</p>}
+                  <ComplaintPhoto complaint={c} alt={t('form.image')} unavailable={t('photo.missing')} />
                   <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center', fontSize: '13px', color: '#9CA3AF', fontFamily: "'DM Sans', sans-serif" }}>
                     <span style={{
                       padding: '2px 8px', borderRadius: '6px',
@@ -295,7 +304,7 @@ const Dashboard = () => {
               </select>
             </div>
 
-            {loading ? (
+            {loadError ? null : loading ? (
               <div style={{ textAlign: 'center', padding: '40px', color: '#9CA3AF' }}>{t('common.loading')}...</div>
             ) : publicComplaints.length === 0 ? (
               <div style={{

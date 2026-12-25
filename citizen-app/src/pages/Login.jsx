@@ -9,6 +9,8 @@ const Login = () => {
   const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const destination = new URLSearchParams(window.location.search).get('tab') === 'public'
+    ? '/dashboard?tab=public' : '/dashboard';
 
   // Phone OTP state
   const [phone, setPhone] = useState('');
@@ -26,8 +28,8 @@ const Login = () => {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (isAuthenticated) navigate('/dashboard');
-  }, [isAuthenticated, navigate]);
+    if (isAuthenticated) navigate(destination, { replace: true });
+  }, [isAuthenticated, navigate, destination]);
 
   // Countdown timer
   useEffect(() => {
@@ -53,6 +55,7 @@ const Login = () => {
     setLoading(true);
     try {
       const { data } = await API.post('/api/auth/send-otp', { phone });
+      setOtp('');
       setSentOtp(data.otp);
       setOtpSent(true);
       setExpiry(Date.now() + 5 * 60 * 1000);
@@ -73,9 +76,8 @@ const Login = () => {
     try {
       const { data } = await API.post('/api/auth/verify-otp', { phone, otp });
       login(data.token, data.citizen);
-      navigate('/dashboard');
     } catch (err) {
-      setError(t('login.invalidOtpResponse'));
+      setError(t(err.response?.status === 400 ? 'login.invalidOtpResponse' : 'login.loginFailed'));
     }
     setLoading(false);
   };
@@ -91,7 +93,6 @@ const Login = () => {
     try {
       const { data } = await API.post('/api/auth/aadhaar-login', { aadhaar: cleaned });
       login(data.token, data.citizen);
-      navigate('/dashboard');
     } catch (err) {
       setError(t('login.loginFailed'));
     }
@@ -172,6 +173,7 @@ const Login = () => {
           {['phone', 'aadhaar'].map(key => (
             <button
               key={key}
+              disabled={loading}
               onClick={() => { setTab(key); setError(''); }}
               style={{
                 flex: 1,
@@ -310,6 +312,7 @@ const Login = () => {
                   {loading ? t('common.loading') : t('login.verifyOtp')}
                 </button>
                 <button
+                  disabled={loading}
                   onClick={() => { setOtpSent(false); setSentOtp(''); setOtp(''); setExpiry(null); }}
                   style={{
                     width: '100%',

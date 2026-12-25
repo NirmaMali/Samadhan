@@ -101,7 +101,7 @@ const Navbar = () => {
           }}>
             {user.name?.charAt(0)?.toUpperCase()}
           </div>
-          <span style={{ fontSize: '12px', color: connected ? '#059669' : '#9CA3AF', fontWeight: 700, fontFamily: "'DM Sans', sans-serif" }}>● Live</span>
+          <span style={{ fontSize: '12px', color: connected ? '#059669' : '#9CA3AF', fontWeight: 700, fontFamily: "'DM Sans', sans-serif" }}>● {connected ? 'Live' : 'Connecting'}</span>
           <button
             onClick={handleLogout}
             style={{

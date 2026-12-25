@@ -1,13 +1,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
-const { spawn, spawnSync } = require('node:child_process');
-const { tmpdir } = require('node:os');
-const fs = require('node:fs/promises');
-const path = require('node:path');
+const { testDatabase, skip } = require('../test-support/database');
 const http = require('node:http');
-const express = require('express');
-const jwt = require('jsonwebtoken');
+const app = require('../app');
 const mongoose = require('mongoose');
 const { io } = require('socket.io-client');
 const realtime = require('../utils/realtime');
@@ -17,6 +13,7 @@ const { rankMatches } = require('../services/duplicates');
 const backfillEmbeddings = require('../backfillEmbeddings');
 
 process.env.JWT_SECRET = 'local-test-only';
+process.env.ENABLE_DEMO_STAFF = 'true';
 delete process.env.GEMINI_API_KEY;
 
 test('multilingual classification works without a key', async () => {
@@ -47,35 +44,10 @@ test('nearby semantic match, distance cutoff, missing GPS and legacy records', (
   assert.deepEqual(matches.map(c => [c._id, c.distanceMeters]), [['near', 0], ['legacy', null]]);
 });
 
-async function localMongo(t) {
-  const reserved = http.createServer().listen(0, '127.0.0.1');
-  await once(reserved, 'listening');
-  const port = reserved.address().port;
-  await new Promise(resolve => reserved.close(resolve));
-  const dir = await fs.mkdtemp(path.join(tmpdir(), 'samadhan-test-'));
-  const child = spawn('mongod', ['--dbpath', dir, '--bind_ip', '127.0.0.1', '--port', String(port), '--quiet'],
-    { windowsHide: true, stdio: 'ignore' });
-  t.after(async () => {
-    await mongoose.disconnect();
-    if (child.exitCode === null && !child.signalCode) {
-      const exit = once(child, 'exit');
-      child.kill();
-      await exit;
-    }
-    await fs.rm(dir, { recursive: true, force: true, maxRetries: 4 });
-  });
-  await mongoose.connect('mongodb://127.0.0.1:' + port + '/samadhan_test', { serverSelectionTimeoutMS: 15000 });
-}
-
-const hasMongo = spawnSync('mongod', ['--version'], { windowsHide: true }).status === 0;
 test('complaint workflow with real MongoDB, HTTP and authenticated Socket.IO', {
-  skip: hasMongo ? false : 'mongod is not on PATH', timeout: 45000
+  skip, timeout: 90000
 }, async t => {
-  await localMongo(t);
-  const app = express();
-  app.use(express.json());
-  app.use('/api/complaints', require('../routes/complaints'));
-  app.use('/api/ai', require('../routes/ai'));
+  await testDatabase(t);
   const server = http.createServer(app);
   const sockets = realtime.init(server);
   server.listen(0, '127.0.0.1');
@@ -86,12 +58,18 @@ test('complaint workflow with real MongoDB, HTTP and authenticated Socket.IO', {
     clients.forEach(client => client.disconnect());
     sockets.close();
   });
-  const token = props => jwt.sign({ id: String(new mongoose.Types.ObjectId()), ...props }, process.env.JWT_SECRET);
-  const owner = token({ type: 'citizen' });
-  const neighbor = token({ type: 'citizen' });
-  const officer = token({ type: 'staff', role: 'officer', officeCode: 'KA-MYS-HUN-WTR' });
-  const otherDept = token({ type: 'staff', role: 'officer', officeCode: 'KA-MYS-HUN-ELE' });
-  const head = token({ type: 'staff', role: 'head', officeCode: 'KA-MYS-HUN' });
+  const login = async (route, body) => {
+    const res = await fetch(base + '/api/auth/' + route, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    });
+    assert.equal(res.status, 200);
+    return (await res.json()).token;
+  };
+  const owner = await login('aadhaar-login', { aadhaar: '000000000001' });
+  const neighbor = await login('aadhaar-login', { aadhaar: '000000000002' });
+  const officer = await login('staff-login', { email: 'water@hunsurmun.in', password: 'staff123' });
+  const otherDept = await login('staff-login', { email: 'elec@hunsurmun.in', password: 'staff123' });
+  const head = await login('staff-login', { email: 'head@hunsurmun.in', password: 'head123' });
   async function connect(token) {
     const client = io(base, { auth: { token }, transports: ['websocket'], reconnection: false });
     clients.push(client);
@@ -142,10 +120,12 @@ test('complaint workflow with real MongoDB, HTTP and authenticated Socket.IO', {
   const photo = await api(owner, 'ai/analyze-image', form);
   assert.equal(photo.category, 'roads');
   for (const [key, value] of Object.entries({ ...input, severity: 'low', imageMatch: 'true', imageLabel: 'fake' })) form.append(key, value);
-  await fs.mkdir(path.join(__dirname, '../uploads'), { recursive: true });
   const created = wait(staff, 'complaint:created');
   const { complaint } = await api(owner, 'complaints', form, 'POST', 201);
-  t.after(() => fs.unlink(path.join(__dirname, '..', complaint.imageUrl)));
+  assert.equal(complaint.photo, undefined);
+  const stored = await fetchHttp(base + complaint.imageUrl);
+  assert.equal(stored.headers.get('content-type'), 'image/png');
+  assert.deepEqual(Buffer.from(await stored.arrayBuffer()), png);
   assert.equal((await created)[0]._id, complaint._id);
   assert.equal(complaint.severity, 'high');
   assert.equal(complaint.aiMeta.imageMatch, false);

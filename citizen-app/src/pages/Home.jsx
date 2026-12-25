@@ -1,42 +1,41 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import API from '../api/axios';
+import { useRealtime } from '../context/SocketContext';
+import { useAuth } from '../context/AuthContext';
 import ComplaintCard from '../components/ComplaintCard';
 import { useTranslation } from 'react-i18next';
 
 const Home = () => {
   const { t } = useTranslation();
+  const { isAuthenticated } = useAuth();
   const [recentComplaints, setRecentComplaints] = useState([]);
   const [stats, setStats] = useState(null);
   const [city] = useState('Hunsur');
   const [loadingComplaints, setLoadingComplaints] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
-    fetchRecentComplaints();
-    fetchStats();
-    // eslint-disable-next-line
-  }, [city]);
+    const controller = new AbortController();
+    const { signal } = controller;
+    API.get('/api/complaints/public', { params: { city, limit: 5 }, signal })
+      .then(({ data }) => {
+        if (signal.aborted) return;
+        setRecentComplaints(data);
+        setLoadError(false);
+      })
+      .catch(() => { if (!signal.aborted) setLoadError(true); })
+      .finally(() => { if (!signal.aborted) setLoadingComplaints(false); });
+    API.get('/api/stats/' + city, { signal })
+      .then(({ data }) => { if (!signal.aborted) setStats(data); })
+      .catch(() => { if (!signal.aborted) setStats(null); });
+    return () => controller.abort();
+  }, [city, revision]);
 
-  const fetchRecentComplaints = async () => {
-    try {
-      const { data } = await API.get('/api/complaints/public', {
-        params: { city, limit: 5 }
-      });
-      setRecentComplaints(data);
-    } catch (err) {
-      console.error('Failed to load complaints:', err);
-    }
-    setLoadingComplaints(false);
-  };
-
-  const fetchStats = async () => {
-    try {
-      const { data } = await API.get(`/api/stats/${city}`);
-      setStats(data);
-    } catch (err) {
-      console.error('Failed to load stats:', err);
-    }
-  };
+  const refresh = () => setRevision(value => value + 1);
+  useRealtime('connect', refresh);
+  useRealtime('feed:changed', payload => { if (payload.city === city) refresh(); });
 
   return (
     <div style={{ fontFamily: "'DM Sans', sans-serif" }}>
@@ -84,7 +83,7 @@ const Home = () => {
             {t('home.description')}
           </p>
           <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
-            <Link to="/login" style={{
+            <Link to={isAuthenticated ? '/dashboard' : '/login'} style={{
               padding: '14px 32px',
               borderRadius: '12px',
               backgroundColor: '#FF6B1A',
@@ -214,7 +213,7 @@ const Home = () => {
             }}>
               {t('home.recent', { city })}
             </h2>
-            <Link to="/dashboard" style={{
+            <Link to="/dashboard?tab=public" style={{
               fontSize: '13px',
               fontWeight: 600,
               color: '#FF6B1A',
@@ -227,6 +226,8 @@ const Home = () => {
 
           {loadingComplaints ? (
             <div style={{ textAlign: 'center', padding: '40px', color: '#9CA3AF' }}>{t('common.loading')}</div>
+          ) : loadError ? (
+            <p role="alert">{t('dashboard.loadError')} <button onClick={refresh}>{t('common.retry')}</button></p>
           ) : recentComplaints.length === 0 ? (
             <div style={{
               textAlign: 'center',

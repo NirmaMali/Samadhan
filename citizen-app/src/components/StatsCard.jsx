@@ -60,7 +60,7 @@ const StatsCard = ({ deptCode, deptName, stats }) => {
           <div style={{ fontSize: '11px', color: '#D97706', fontFamily: "'DM Sans', sans-serif" }}>{t('status.in-progress')}</div>
         </div>
         <div style={{ textAlign: 'center', padding: '10px', background: '#ECFDF5', borderRadius: '10px' }}>
-          <div style={{ fontFamily: "'Rajdhani', sans-serif", fontSize: '24px', fontWeight: 700, color: '#059669' }}>{stats.resolved}</div>
+          <div style={{ fontFamily: "'Rajdhani', sans-serif", fontSize: '24px', fontWeight: 700, color: '#059669' }}>{stats.resolved + (stats.closed || 0)}</div>
           <div style={{ fontSize: '11px', color: '#059669', fontFamily: "'DM Sans', sans-serif" }}>{t('status.resolved')}</div>
         </div>
       </div>

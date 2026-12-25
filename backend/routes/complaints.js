@@ -1,16 +1,14 @@
 const express = require('express');
 const router = express.Router();
-const path = require('node:path');
-const { randomUUID } = require('node:crypto');
-const fs = require('node:fs/promises');
+const { servePhoto } = require('../services/photos');
 const { rateLimit } = require('express-rate-limit');
 const { Types } = require('mongoose');
 const Complaint = require('../models/Complaint');
-const { authMiddleware, staffOnly, citizenOnly } = require('../middleware/authMiddleware');
+const { authMiddleware, optionalAuth, staffOnly, citizenOnly } = require('../middleware/authMiddleware');
 const photo = require('../middleware/photo');
 const { classifyText, analyzeImage, embedText } = require('../services/aiService');
 const { ACTIVE, coordinates, findSimilar } = require('../services/duplicates');
-const { CATEGORY_MAP, CITY_CODE_MAP, officeCode } = require('../utils/routing');
+const { CATEGORY_MAP, CITY_CODE_MAP, officeCode, assignedTo } = require('../utils/routing');
 const { emitComplaint } = require('../utils/realtime');
 
 const limitPerCitizen = limit => rateLimit({
@@ -31,7 +29,6 @@ router.post('/similar', authMiddleware, citizenOnly, limitPerCitizen(30), async 
 });
 
 router.post('/', authMiddleware, citizenOnly, limitPerCitizen(10), photo, async (req, res, next) => {
-  let filePath;
   try {
     const description = clean(req.body.description);
     const title = clean(req.body.title);
@@ -46,6 +43,9 @@ router.post('/', authMiddleware, citizenOnly, limitPerCitizen(10), photo, async 
       return res.status(400).json({ message: 'Invalid category.' });
     }
 
+    if (req.body.isPublic !== undefined && ![true, false, 'true', 'false'].includes(req.body.isPublic)) {
+      return res.status(400).json({ message: 'Visibility must be true or false.' });
+    }
     const isPublic = req.body.isPublic !== false && req.body.isPublic !== 'false';
     const input = { title, description };
     const [prediction, image, embedding] = await Promise.all([
@@ -67,51 +67,50 @@ router.post('/', authMiddleware, citizenOnly, limitPerCitizen(10), photo, async 
       });
     }
 
-    let imageUrl = '';
-    if (req.file) {
-      const filename = randomUUID() + '.' + req.file.extension;
-      filePath = path.join(__dirname, '..', 'uploads', filename);
-      await fs.writeFile(filePath, req.file.buffer, { flag: 'wx' });
-      imageUrl = '/uploads/' + filename;
-    }
-
+    const _id = new Types.ObjectId();
+    const imageUrl = req.file ? '/api/complaints/' + _id + '/photo' : '';
+    const photoData = req.file ? { data: req.file.buffer, mimeType: req.file.mimetype } : undefined;
     const complaint = await Complaint.create({
       title: title || Array.from(description.split('\n')[0]).slice(0, 90).join(''),
       description, category, state, district, city, location: coordinates(req.body) || undefined,
-      imageUrl, citizenId: req.user.id, assignedOfficeCode, isPublic,
+      _id, photo: photoData, imageUrl, citizenId: req.user.id, assignedOfficeCode, isPublic,
       severity: prediction.severity, aiMeta, embedding: embedding || undefined
     });
-    filePath = null;
     emitComplaint('complaint:created', complaint);
     const result = complaint.toObject();
     delete result.embedding;
+    delete result.photo;
     res.status(201).json({ complaint: result, assignedOfficeCode });
   } catch (err) {
-    if (filePath) await fs.unlink(filePath).catch(() => {});
     next(err);
   }
 });
 
 // GET /api/complaints/public — all public complaints (no auth)
-router.get('/public', async (req, res) => {
+router.get('/public', optionalAuth, async (req, res) => {
   try {
     const { city, category, status, sort, limit } = req.query;
     const filter = { isPublic: true };
-    if (city) filter.city = { $regex: new RegExp(city, 'i') };
-    if (category) filter.category = category;
-    if (status) filter.status = status;
+    if (city) filter.city = { $regex: new RegExp(String(city).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') };
+    if (category) filter.category = String(category);
+    if (status) filter.status = String(status);
 
     let sortOption = { createdAt: -1 };
     if (sort === 'upvotes') {
       sortOption = { upvoteCount: -1, createdAt: -1 };
     }
 
+    const viewer = req.user?.type === 'citizen' ? new Types.ObjectId(req.user.id) : null;
     const pipeline = [
       { $match: filter },
-      { $addFields: { upvoteCount: { $size: '$upvotes' } } },
+      { $addFields: {
+        upvoteCount: { $size: { $ifNull: ['$upvotes', []] } },
+        hasUpvoted: viewer ? { $in: [viewer, { $ifNull: ['$upvotes', []] }] } : false,
+        severity: { $ifNull: ['$severity', 'medium'] }
+      } },
+      { $project: { embedding: 0, photo: 0, aiMeta: 0, upvotes: 0, citizenId: 0 } },
       { $sort: sortOption },
-      { $limit: parseInt(limit) || 50 },
-      { $project: { embedding: 0, aiMeta: 0 } }
+      { $limit: Math.max(1, Math.min(250, parseInt(limit, 10) || 50)) }
     ];
 
     const complaints = await Complaint.aggregate(pipeline);
@@ -134,18 +133,16 @@ router.get('/my', authMiddleware, citizenOnly, async (req, res) => {
   }
 });
 
-function assignedTo({ officeCode, role }) {
-  if (role === 'head') {
-    return { assignedOfficeCode: { $in: Object.values(CATEGORY_MAP).map(code => officeCode + '-' + code) } };
-  }
-  return { assignedOfficeCode: officeCode };
-}
+router.get('/:id/photo', optionalAuth, servePhoto);
 
 router.get('/assigned', authMiddleware, staffOnly, async (req, res) => {
   try {
     const { status } = req.query;
     const filter = assignedTo(req.user);
     if (status && status !== 'all') {
+      if (!['open', 'in-progress', 'resolved', 'closed'].includes(status)) {
+        return res.status(400).json({ message: 'Invalid status.' });
+      }
       filter.status = status;
     }
 
@@ -167,14 +164,11 @@ router.put('/:id/status', authMiddleware, staffOnly, async (req, res) => {
     }
 
     const updateData = { status };
-    if (status === 'resolved') {
-      updateData.resolvedAt = new Date();
-    }
-
-    if (status === 'open' || status === 'in-progress') updateData.resolvedAt = null;
+    updateData.resolvedAt = ['resolved', 'closed'].includes(status)
+      ? { $ifNull: ['$resolvedAt', '$$NOW'] } : null;
     const complaint = await Complaint.findOneAndUpdate(
       { _id: req.params.id, ...assignedTo(req.user) },
-      updateData,
+      [{ $set: updateData }],
       { new: true }
     );
 
@@ -186,6 +180,7 @@ router.put('/:id/status', authMiddleware, staffOnly, async (req, res) => {
 
     res.json(complaint);
   } catch (err) {
+    if (err.name === 'CastError') return res.status(400).json({ message: 'Invalid complaint ID.' });
     console.error('Update status error:', err);
     res.status(500).json({ message: 'Server error.' });
   }
@@ -197,16 +192,17 @@ async function upvote(req, res, next) {
     const id = new Types.ObjectId(req.user.id);
     const filter = { _id: req.params.id, isPublic: true };
     const addOnly = req.method === 'PUT';
+    const votes = { $ifNull: ['$upvotes', []] };
     if (addOnly) filter.status = { $in: ACTIVE };
     const update = addOnly ? { $addToSet: { upvotes: id } } : [
       { $set: { upvotes: { $cond: [
-        { $in: [id, '$upvotes'] }, { $setDifference: ['$upvotes', [id]] }, { $setUnion: ['$upvotes', [id]] }
+        { $in: [id, votes] }, { $setDifference: [votes, [id]] }, { $setUnion: [votes, [id]] }
       ] } } }
     ];
     const complaint = await Complaint.findOneAndUpdate(filter, update, { new: true });
     if (!complaint) return res.status(404).json({ message: 'Complaint unavailable.' });
     emitComplaint('complaint:upvoted', complaint);
-    res.json({ upvotes: complaint.upvotes, count: complaint.upvotes.length });
+    res.json({ hasUpvoted: complaint.upvotes.some(vote => vote.equals(id)), count: complaint.upvotes.length });
   } catch (err) { next(err); }
 }
 
